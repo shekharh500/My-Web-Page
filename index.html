@@ -836,7 +836,30 @@
 
         /* Counter animation placeholder */
         .counter { display: inline-block; }
+
+        /* Variant-based visibility */
+        .variant-main .only-on-upwork {
+            display: none !important;
+        }
+        .variant-upwork .hide-on-upwork {
+            display: none !important;
+        }
     </style>
+
+    <script>
+        // Detect variant from URL params
+        (function() {
+            const params = new URLSearchParams(window.location.search);
+            const variant = params.get("view");
+            const isUpwork = variant === "upwork";
+
+            if (isUpwork) {
+                document.documentElement.classList.add("variant-upwork");
+            } else {
+                document.documentElement.classList.add("variant-main");
+            }
+        })();
+    </script>
 </head>
 <body>
     <div id="root"></div>
@@ -1278,7 +1301,7 @@
                                     <i className="bi bi-box-seam me-1"></i>AppExchange
                                 </a>
                             </li>
-                            <li className="nav-item">
+                            <li className="nav-item hide-on-upwork">
                                 <a className="nav-link" href="https://github.com/shekharh500" target="_blank">
                                     <i className="bi bi-github me-1"></i>GitHub
                                 </a>
@@ -1314,7 +1337,7 @@
                             <h1 className="hero-title mb-2 animate-fadeInUp delay-1">
                                 Himanshu Shekhar
                             </h1>
-                            <p className="hero-email mb-3 animate-fadeInUp delay-1">
+                            <p className="hero-email mb-3 animate-fadeInUp delay-1 hide-on-upwork">
                                 <a href="mailto:himanshu@aqbee.com"><i className="bi bi-envelope me-2"></i>himanshu@aqbee.com</a>
                             </p>
                             <p className="hero-subtitle mb-4 animate-fadeInUp delay-2">
@@ -1323,18 +1346,18 @@
                             </p>
                             <div className="d-flex gap-2 flex-wrap animate-fadeInUp delay-3">
                                 <a href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank" className="btn btn-dark px-3 py-2">
-                                    <i className="bi bi-arrow-up-right-circle me-1"></i>Upwork
+                                    <i className="bi bi-arrow-up-right-circle me-1"></i>Hire on Upwork
                                 </a>
                                 <a href="https://www.salesforce.com/trailblazer/shekharh500" target="_blank" className="btn btn-outline-dark px-3 py-2">
-                                    <i className="bi bi-cloud me-1"></i>Trailblazer
+                                    <i className="bi bi-patch-check me-1"></i>Verify Credentials
                                 </a>
-                                <a href="https://www.linkedin.com/in/shekharh500" target="_blank" className="btn btn-outline-dark px-3 py-2">
+                                <a href="https://www.linkedin.com/in/shekharh500" target="_blank" className="btn btn-outline-dark px-3 py-2 hide-on-upwork">
                                     <i className="bi bi-linkedin me-1"></i>LinkedIn
                                 </a>
                                 <a href="https://appexchange.salesforce.com/appxConsultingListingDetail?listingId=50955f04-54da-4660-9ad1-a681333571da&legacy=true" target="_blank" className="btn btn-outline-dark px-3 py-2">
-                                    <i className="bi bi-box-seam me-1"></i>AppExchange
+                                    <i className="bi bi-box-seam me-1"></i>AppExchange Partner
                                 </a>
-                                <a href="https://github.com/shekharh500" target="_blank" className="btn btn-outline-dark px-3 py-2">
+                                <a href="https://github.com/shekharh500" target="_blank" className="btn btn-outline-dark px-3 py-2 hide-on-upwork">
                                     <i className="bi bi-github me-1"></i>GitHub
                                 </a>
                             </div>
@@ -1461,7 +1484,7 @@
                                     <span className="app-feature">✅ Color Coding</span>
                                     <span className="app-feature">✅ Timezone Aware</span>
                                 </div>
-                                <a href="https://github.com/shekharh500/multi-ics-calendar-sync" target="_blank" className="app-link">
+                                <a href="https://github.com/shekharh500/multi-ics-calendar-sync" target="_blank" className="app-link hide-on-upwork">
                                     <i className="bi bi-github"></i> View on GitHub <i className="bi bi-arrow-right"></i>
                                 </a>
                             </div>
@@ -1721,25 +1744,26 @@
                 <div className="container">
                     <div className="cta-section">
                         <h2 className="mb-3">Let's Work Together</h2>
-                        <p className="mb-4">Got a Salesforce challenge? Whether it's a messy org, a tricky integration, or building something from scratch—I'd love to hear about it.</p>
+                        <p className="mb-4 hide-on-upwork">Got a Salesforce challenge? Whether it's a messy org, a tricky integration, or building something from scratch—I'd love to hear about it.</p>
+                        <p className="mb-4 only-on-upwork">Got a Salesforce challenge? Whether it's a messy org, a tricky integration, or building something from scratch—let's discuss your project.</p>
                         <a href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank" className="btn btn-cta mb-4">
-                            <i className="bi bi-chat-dots me-2"></i>Start a Conversation
+                            <i className="bi bi-chat-dots me-2"></i><span className="hide-on-upwork">Start a Conversation</span><span className="only-on-upwork">Start a Conversation on Upwork</span>
                         </a>
                         <p className="cta-note mb-4">Also available for emergency fixes. If your production is down, I can usually jump in same-day.</p>
                         <div className="d-flex justify-content-center gap-2">
-                            <a href="https://www.linkedin.com/in/shekharh500" target="_blank" className="social-link">
+                            <a href="https://www.linkedin.com/in/shekharh500" target="_blank" className="social-link hide-on-upwork">
                                 <i className="bi bi-linkedin"></i>
                             </a>
-                            <a href="https://github.com/shekharh500" target="_blank" className="social-link">
+                            <a href="https://github.com/shekharh500" target="_blank" className="social-link hide-on-upwork">
                                 <i className="bi bi-github"></i>
                             </a>
-                            <a href="https://www.salesforce.com/trailblazer/shekharh500" target="_blank" className="social-link">
-                                <i className="bi bi-cloud-check"></i>
+                            <a href="https://www.salesforce.com/trailblazer/shekharh500" target="_blank" className="social-link" title="Verify Salesforce Credentials">
+                                <i className="bi bi-patch-check"></i>
                             </a>
-                            <a href="https://appexchange.salesforce.com/appxConsultingListingDetail?listingId=50955f04-54da-4660-9ad1-a681333571da&legacy=true" target="_blank" className="social-link">
+                            <a href="https://appexchange.salesforce.com/appxConsultingListingDetail?listingId=50955f04-54da-4660-9ad1-a681333571da&legacy=true" target="_blank" className="social-link" title="AppExchange Partner Listing">
                                 <i className="bi bi-box-seam"></i>
                             </a>
-                            <a href="https://github.com/shekharh500/multi-ics-calendar-sync" target="_blank" className="social-link" title="Multi-ICS Calendar Sync - Sync multiple ICS feeds to Google Calendar">
+                            <a href="https://github.com/shekharh500/multi-ics-calendar-sync" target="_blank" className="social-link hide-on-upwork" title="Multi-ICS Calendar Sync - Sync multiple ICS feeds to Google Calendar">
                                 <i className="bi bi-calendar2-check"></i>
                             </a>
                         </div>
@@ -1750,7 +1774,8 @@
 
         const Footer = () => (
             <footer>
-                © 2024 Himanshu Shekhar. Salesforce Solution Architect & Developer.
+                <span className="hide-on-upwork">© 2025 Himanshu Shekhar. Salesforce Solution Architect & Developer.</span>
+                <span className="only-on-upwork">© 2025 Himanshu Shekhar. Salesforce Solution Architect & Developer. All project details shared with client permission.</span>
             </footer>
         );
 
