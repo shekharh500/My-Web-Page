@@ -844,19 +844,35 @@
         .variant-upwork .hide-on-upwork {
             display: none !important;
         }
+        /* On Upwork variant (default), hide everything except testimonials */
+        .variant-upwork .hero-section,
+        .variant-upwork #expertise,
+        .variant-upwork #projects,
+        .variant-upwork #certifications,
+        .variant-upwork #apps,
+        .variant-upwork #tech,
+        .variant-upwork #experience,
+        .variant-upwork .cta-section,
+        .variant-upwork footer {
+            display: none !important;
+        }
+        .variant-upwork .navbar {
+            display: none !important;
+        }
     </style>
 
     <script>
         // Detect variant from URL params
+        // Default is Upwork version (reviews only), use /?view=MyProfile3a4d3 for full profile
         (function() {
             const params = new URLSearchParams(window.location.search);
             const variant = params.get("view");
-            const isUpwork = variant === "upwork";
+            const isMain = variant === "MyProfile3a4d3";
 
-            if (isUpwork) {
-                document.documentElement.classList.add("variant-upwork");
-            } else {
+            if (isMain) {
                 document.documentElement.classList.add("variant-main");
+            } else {
+                document.documentElement.classList.add("variant-upwork");
             }
         })();
     </script>
