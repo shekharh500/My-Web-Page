@@ -838,41 +838,51 @@
         .counter { display: inline-block; }
 
         /* Variant-based visibility */
+        /* Main variant: show everything, hide upwork-only content */
         .variant-main .only-on-upwork {
             display: none !important;
         }
+        /* Upwork variant: full profile but hide LinkedIn/GitHub/email */
         .variant-upwork .hide-on-upwork {
             display: none !important;
         }
-        /* On Upwork variant (default), hide everything except testimonials */
-        .variant-upwork .hero-section,
-        .variant-upwork #expertise,
-        .variant-upwork #projects,
-        .variant-upwork #certifications,
-        .variant-upwork #apps,
-        .variant-upwork #tech,
-        .variant-upwork #experience,
-        .variant-upwork .cta-section,
-        .variant-upwork footer {
+        /* Reviews-only variant (default): show only testimonials */
+        .variant-reviews-only .hero-section,
+        .variant-reviews-only #expertise,
+        .variant-reviews-only #projects,
+        .variant-reviews-only #certifications,
+        .variant-reviews-only #apps,
+        .variant-reviews-only #tech,
+        .variant-reviews-only #experience,
+        .variant-reviews-only .cta-section,
+        .variant-reviews-only footer {
             display: none !important;
         }
-        .variant-upwork .navbar {
+        .variant-reviews-only .navbar {
+            display: none !important;
+        }
+        .variant-reviews-only .hide-on-upwork {
             display: none !important;
         }
     </style>
 
     <script>
         // Detect variant from URL params
-        // Default is Upwork version (reviews only), use /?view=MyProfile3a4d3 for full profile
+        // Default: reviews only
+        // /?view=MyProfile3a4d3 for full profile with all links
+        // /?view=upwork3h94m for full profile but hides LinkedIn/GitHub/email
         (function() {
             const params = new URLSearchParams(window.location.search);
             const variant = params.get("view");
             const isMain = variant === "MyProfile3a4d3";
+            const isUpwork = variant === "upwork3h94m";
 
             if (isMain) {
                 document.documentElement.classList.add("variant-main");
-            } else {
+            } else if (isUpwork) {
                 document.documentElement.classList.add("variant-upwork");
+            } else {
+                document.documentElement.classList.add("variant-reviews-only");
             }
         })();
     </script>
