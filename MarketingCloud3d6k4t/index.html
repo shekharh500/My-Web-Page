@@ -17,13 +17,75 @@
             --gray-600: #525252;
             --gray-400: #9ca3af;
             --border: #e5e7eb;
+            --bg-main: #fafafa;
+            --bg-card: #fff;
+            --bg-section: #f8fafc;
+            --bg-light: #f0f7ff;
+            --text-primary: #2d2d2d;
+            --text-secondary: #6b6b6b;
+            --navbar-bg: rgba(255,255,255,0.97);
+            --navbar-border: #ebebeb;
+        }
+
+        [data-theme="dark"] {
+            --primary-dark: #ffffff;
+            --gray-600: #a1a1aa;
+            --gray-400: #71717a;
+            --border: #3f3f46;
+            --bg-main: #18181b;
+            --bg-card: #27272a;
+            --bg-section: #1f1f23;
+            --bg-light: #3f3f46;
+            --text-primary: #fafafa;
+            --text-secondary: #a1a1aa;
+            --navbar-bg: rgba(24,24,27,0.97);
+            --navbar-border: #3f3f46;
         }
 
         body {
             font-family: 'Inter', -apple-system, sans-serif;
-            background: #fafafa;
-            color: #2d2d2d;
+            background: var(--bg-main);
+            color: var(--text-primary);
             scroll-behavior: smooth;
+        }
+
+        /* Theme Toggle */
+        .theme-toggle {
+            background: var(--bg-light);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            color: var(--text-primary);
+        }
+
+        .theme-toggle:hover {
+            background: var(--border);
+        }
+
+        .theme-toggle i {
+            font-size: 1rem;
+        }
+
+        /* Download Resume Button */
+        .btn-download-resume {
+            background: transparent;
+            border: 2px solid var(--mc-blue);
+            color: var(--mc-blue) !important;
+            padding: 6px 16px !important;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .btn-download-resume:hover {
+            background: var(--mc-blue);
+            color: #fff !important;
         }
 
         /* Animations */
@@ -63,9 +125,9 @@
 
         /* Navbar */
         .navbar {
-            background: rgba(255,255,255,0.97) !important;
+            background: var(--navbar-bg) !important;
             backdrop-filter: blur(10px);
-            border-bottom: 1px solid #ebebeb;
+            border-bottom: 1px solid var(--navbar-border);
             padding: 12px 0;
         }
 
@@ -78,8 +140,20 @@
             background-clip: text;
         }
 
+        .navbar-toggler {
+            border-color: var(--border);
+        }
+
+        .navbar-toggler-icon {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(100, 100, 100, 1)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+        }
+
+        [data-theme="dark"] .navbar-toggler-icon {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(200, 200, 200, 1)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+        }
+
         .nav-link {
-            color: #525252 !important;
+            color: var(--gray-600) !important;
             font-weight: 500;
             font-size: 0.9rem;
             padding: 8px 16px !important;
@@ -110,6 +184,10 @@
             overflow: hidden;
         }
 
+        [data-theme="dark"] .hero-section {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+
         .hero-section::before {
             content: '';
             position: absolute;
@@ -137,7 +215,7 @@
             height: 160px;
             border-radius: 20px;
             object-fit: cover;
-            border: 4px solid #fff;
+            border: 4px solid var(--border);
             box-shadow: 0 20px 40px rgba(1,118,211,0.2);
             animation: float 4s ease-in-out infinite;
         }
@@ -190,7 +268,7 @@
         }
 
         .hero-subtitle {
-            color: #6b6b6b;
+            color: var(--text-secondary);
             font-size: 1rem;
             line-height: 1.7;
         }
@@ -200,7 +278,7 @@
             text-align: center;
             padding: 20px 16px;
             border-radius: 12px;
-            background: #fff;
+            background: var(--bg-card);
             border: 1px solid var(--border);
             transition: all 0.3s;
         }
@@ -249,8 +327,8 @@
         .studio-card {
             padding: 28px;
             border-radius: 16px;
-            border: 1px solid #e5e7eb;
-            background: #fff;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
             height: 100%;
             transition: all 0.3s;
             position: relative;
@@ -300,7 +378,7 @@
 
         .studio-card p {
             font-size: 0.9rem;
-            color: #6b6b6b;
+            color: var(--text-secondary);
             margin-bottom: 16px;
         }
 
@@ -311,7 +389,7 @@
         }
 
         .studio-feature {
-            background: #f0f7ff;
+            background: var(--bg-light);
             color: var(--mc-blue);
             padding: 4px 10px;
             border-radius: 20px;
@@ -383,9 +461,9 @@
         /* Case Studies */
         .case-study-card {
             border-radius: 16px;
-            border: 1px solid #e5e7eb;
+            border: 1px solid var(--border);
             overflow: hidden;
-            background: #fff;
+            background: var(--bg-card);
             transition: all 0.3s;
             height: 100%;
         }
@@ -419,7 +497,7 @@
         .case-study-metric {
             text-align: center;
             padding: 16px;
-            background: #f8fafc;
+            background: var(--bg-section);
             border-radius: 12px;
         }
 
@@ -441,7 +519,7 @@
 
         /* Integration Diagram */
         .integration-section {
-            background: #f8fafc;
+            background: var(--bg-section);
         }
 
         .integration-hub {
@@ -468,7 +546,7 @@
         }
 
         .integration-item {
-            background: #fff;
+            background: var(--bg-card);
             border: 2px solid var(--border);
             border-radius: 12px;
             padding: 16px;
@@ -496,7 +574,7 @@
 
         /* Tech Stack */
         .tech-box {
-            background: #fff;
+            background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: 12px;
             padding: 20px;
@@ -513,7 +591,7 @@
         }
 
         .tech-chip {
-            background: #f0f7ff;
+            background: var(--bg-light);
             border: 1px solid rgba(1,118,211,0.2);
             padding: 6px 12px;
             border-radius: 6px;
@@ -527,7 +605,7 @@
             padding: 24px;
             border-radius: 16px;
             border: 1px solid var(--border);
-            background: #fff;
+            background: var(--bg-card);
             height: 100%;
             transition: all 0.3s;
         }
@@ -545,7 +623,7 @@
 
         .testimonial-text {
             font-size: 0.9rem;
-            color: #374151;
+            color: var(--text-primary);
             font-style: italic;
             line-height: 1.7;
             margin-bottom: 16px;
@@ -627,7 +705,7 @@
         }
 
         .modal-content {
-            background: #fff;
+            background: var(--bg-card);
             border-radius: 16px;
             max-width: 700px;
             width: 100%;
@@ -704,7 +782,7 @@
         .case-study-content {
             font-size: 0.9rem;
             line-height: 1.7;
-            color: #374151;
+            color: var(--text-primary);
         }
 
         .case-study-content ul {
@@ -717,7 +795,7 @@
         }
 
         .solution-highlight {
-            background: linear-gradient(135deg, #f0f7ff 0%, #f5f0ff 100%);
+            background: var(--bg-section);
             border-left: 4px solid var(--mc-blue);
             padding: 16px 20px;
             border-radius: 0 8px 8px 0;
@@ -777,14 +855,15 @@
         footer {
             text-align: center;
             padding: 24px 0;
-            border-top: 1px solid #e5e7eb;
-            color: #8a8a8a;
+            border-top: 1px solid var(--border);
+            color: var(--gray-400);
             font-size: 0.85rem;
+            background: var(--bg-main);
         }
 
         /* Animated Bar Chart */
         .metric-chart {
-            background: #fff;
+            background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: 16px;
             padding: 24px;
@@ -820,7 +899,7 @@
 
         .bar-track {
             height: 12px;
-            background: #f1f5f9;
+            background: var(--bg-section);
             border-radius: 6px;
             overflow: hidden;
         }
@@ -839,7 +918,7 @@
 
         /* Before/After Comparison */
         .comparison-card {
-            background: #fff;
+            background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: 16px;
             overflow: hidden;
@@ -866,8 +945,16 @@
             border-right: 1px solid var(--border);
         }
 
+        [data-theme="dark"] .comparison-before {
+            background: #3f1f1f;
+        }
+
         .comparison-after {
             background: #f0fdf4;
+        }
+
+        [data-theme="dark"] .comparison-after {
+            background: #1f3f2f;
         }
 
         .comparison-label {
@@ -979,7 +1066,7 @@
         .animated-stat {
             text-align: center;
             padding: 24px;
-            background: #fff;
+            background: var(--bg-card);
             border-radius: 16px;
             border: 1px solid var(--border);
             transition: all 0.3s;
@@ -1022,7 +1109,7 @@
 
         /* Use Case Scenario Card */
         .scenario-card {
-            background: #fff;
+            background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: 16px;
             overflow: hidden;
@@ -1040,6 +1127,10 @@
             padding: 20px;
             background: linear-gradient(135deg, #f0f7ff 0%, #f5f0ff 100%);
             border-bottom: 1px solid var(--border);
+        }
+
+        [data-theme="dark"] .scenario-header {
+            background: linear-gradient(135deg, #1a2a3a 0%, #2a1a3a 100%);
         }
 
         .scenario-icon {
@@ -1123,6 +1214,10 @@
             margin-top: 16px;
         }
 
+        [data-theme="dark"] .scenario-result {
+            background: #1f3f2f;
+        }
+
         .scenario-result i {
             color: #10b981;
             font-size: 1.2rem;
@@ -1136,7 +1231,7 @@
 
         /* Email Preview Mockup */
         .email-preview {
-            background: #fff;
+            background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: 12px;
             overflow: hidden;
@@ -1144,7 +1239,7 @@
         }
 
         .email-preview-header {
-            background: #f8fafc;
+            background: var(--bg-section);
             padding: 12px 16px;
             border-bottom: 1px solid var(--border);
             display: flex;
@@ -1185,7 +1280,7 @@
         }
 
         .email-content-placeholder {
-            background: linear-gradient(135deg, #f0f7ff 0%, #f5f0ff 100%);
+            background: var(--bg-section);
             border-radius: 8px;
             padding: 16px;
             text-align: center;
@@ -1243,7 +1338,7 @@
         }
 
         .process-content {
-            background: #fff;
+            background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: 12px;
             padding: 20px;
@@ -1272,6 +1367,31 @@
 
     <script type="text/babel">
         const { useState, useEffect } = React;
+
+        // Theme Context
+        const ThemeContext = React.createContext();
+
+        const ThemeProvider = ({ children }) => {
+            const [theme, setTheme] = useState(() => {
+                const saved = localStorage.getItem('theme');
+                return saved || 'light';
+            });
+
+            useEffect(() => {
+                document.documentElement.setAttribute('data-theme', theme);
+                localStorage.setItem('theme', theme);
+            }, [theme]);
+
+            const toggleTheme = () => {
+                setTheme(prev => prev === 'light' ? 'dark' : 'light');
+            };
+
+            return (
+                <ThemeContext.Provider value={{ theme, toggleTheme }}>
+                    {children}
+                </ThemeContext.Provider>
+            );
+        };
 
         // Data
         const stats = [
@@ -1557,28 +1677,42 @@
         };
 
         // Components
-        const Navbar = () => (
-            <nav className="navbar navbar-expand-lg fixed-top">
-                <div className="container">
-                    <a className="navbar-brand" href="#">Marketing Cloud Expert</a>
-                    <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                        <span className="navbar-toggler-icon"></span>
-                    </button>
-                    <div className="collapse navbar-collapse justify-content-end" id="navbarNav">
-                        <ul className="navbar-nav align-items-center">
-                            <li className="nav-item"><a className="nav-link" href="#studios">Studios</a></li>
-                            <li className="nav-item"><a className="nav-link" href="#journeys">Journeys</a></li>
-                            <li className="nav-item"><a className="nav-link" href="#case-studies">Case Studies</a></li>
-                            <li className="nav-item"><a className="nav-link" href="#tech">Tech Stack</a></li>
-                            <li className="nav-item"><a className="nav-link" href="#reviews">Reviews</a></li>
-                            <li className="nav-item ms-2">
-                                <a className="nav-link btn-hire" href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank">Hire Me</a>
-                            </li>
-                        </ul>
+        const Navbar = () => {
+            const { theme, toggleTheme } = React.useContext(ThemeContext);
+
+            return (
+                <nav className="navbar navbar-expand-lg fixed-top">
+                    <div className="container">
+                        <a className="navbar-brand" href="#">Marketing Cloud Expert</a>
+                        <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                            <span className="navbar-toggler-icon"></span>
+                        </button>
+                        <div className="collapse navbar-collapse justify-content-end" id="navbarNav">
+                            <ul className="navbar-nav align-items-center">
+                                <li className="nav-item"><a className="nav-link" href="#studios">Studios</a></li>
+                                <li className="nav-item"><a className="nav-link" href="#journeys">Journeys</a></li>
+                                <li className="nav-item"><a className="nav-link" href="#case-studies">Case Studies</a></li>
+                                <li className="nav-item"><a className="nav-link" href="#tech">Tech Stack</a></li>
+                                <li className="nav-item"><a className="nav-link" href="#reviews">Reviews</a></li>
+                                <li className="nav-item ms-2">
+                                    <button className="theme-toggle" onClick={toggleTheme} title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>
+                                        <i className={`bi ${theme === 'light' ? 'bi-moon-fill' : 'bi-sun-fill'}`}></i>
+                                    </button>
+                                </li>
+                                <li className="nav-item ms-2">
+                                    <a className="nav-link btn-download-resume" href="../Himanshu_Shekhar_Resume_1.pdf" download>
+                                        <i className="bi bi-download me-1"></i>Resume
+                                    </a>
+                                </li>
+                                <li className="nav-item ms-2">
+                                    <a className="nav-link btn-hire" href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank">Hire Me</a>
+                                </li>
+                            </ul>
+                        </div>
                     </div>
-                </div>
-            </nav>
-        );
+                </nav>
+            );
+        };
 
         const Hero = () => (
             <section className="hero-section">
@@ -2396,7 +2530,11 @@
             </>
         );
 
-        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+        ReactDOM.createRoot(document.getElementById('root')).render(
+            <ThemeProvider>
+                <App />
+            </ThemeProvider>
+        );
     </script>
 </body>
 </html>

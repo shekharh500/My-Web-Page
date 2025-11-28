@@ -311,7 +311,7 @@
         .expertise-icon {
             width: 44px;
             height: 44px;
-            background: var(--primary-dark);
+            background: #111111;
             border-radius: 10px;
             display: flex;
             align-items: center;
@@ -319,6 +319,10 @@
             color: #fff;
             font-size: 1.2rem;
             margin-bottom: 14px;
+        }
+
+        [data-theme="dark"] .expertise-icon {
+            background: #3f3f46;
         }
 
         .expertise-card h5 {
@@ -350,7 +354,7 @@
         }
 
         .project-badge {
-            background: var(--primary-dark);
+            background: #111111;
             color: #fff;
             padding: 4px 10px;
             border-radius: 4px;
@@ -358,6 +362,10 @@
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.5px;
+        }
+
+        [data-theme="dark"] .project-badge {
+            background: #3f3f46;
         }
 
         .project-tech .badge {
@@ -421,7 +429,7 @@
         .cert-icon {
             width: 44px;
             height: 44px;
-            background: var(--primary-dark);
+            background: #111111;
             border-radius: 10px;
             display: flex;
             align-items: center;
@@ -429,6 +437,10 @@
             color: #fff;
             font-size: 1.1rem;
             margin: 0 auto 10px;
+        }
+
+        [data-theme="dark"] .cert-icon {
+            background: #3f3f46;
         }
 
         .cert-name {
@@ -633,15 +645,19 @@
         .testimonial-avatar {
             width: 40px;
             height: 40px;
-            background: var(--primary-dark);
+            background: #111111;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: var(--bg-main);
+            color: #fff;
             font-weight: 600;
             font-size: 0.85rem;
             flex-shrink: 0;
+        }
+
+        [data-theme="dark"] .testimonial-avatar {
+            background: #3f3f46;
         }
 
         .testimonial-info {
@@ -1585,9 +1601,6 @@
                                 From complex integrations to AppExchange apps—clean, governor-limit-friendly code that teams can maintain.
                             </p>
                             <div className="d-flex gap-2 flex-wrap animate-fadeInUp delay-3">
-                                <a href="Himanshu_Shekhar_Resume_1.pdf" download className="btn btn-dark px-3 py-2 only-on-root-upwork">
-                                    <i className="bi bi-download me-1"></i>Download Resume
-                                </a>
                                 <a href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank" className="btn btn-dark px-3 py-2">
                                     <i className="bi bi-arrow-up-right-circle me-1"></i>Hire on Upwork
                                 </a>
