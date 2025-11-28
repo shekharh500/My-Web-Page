@@ -371,18 +371,35 @@
         .project-stat {
             text-align: center;
             padding: 12px;
+            border-color: var(--border) !important;
         }
 
         .project-stat-num {
             font-size: 1.1rem;
             font-weight: 700;
-            color: var(--primary-dark);
+            color: var(--text-primary);
         }
 
         .project-stat-label {
             font-size: 0.65rem;
-            color: var(--gray-400);
+            color: var(--gray-600);
             text-transform: uppercase;
+        }
+
+        .project-card .border-top {
+            border-color: var(--border) !important;
+        }
+
+        .project-card .border-end {
+            border-color: var(--border) !important;
+        }
+
+        .project-card h5 {
+            color: var(--text-primary);
+        }
+
+        .project-card .text-muted {
+            color: var(--text-secondary) !important;
         }
 
         /* Certifications */
@@ -819,11 +836,16 @@
 
         /* CTA Section */
         .cta-section {
-            background: var(--primary-dark);
+            background: #111111;
             border-radius: 16px;
             padding: 50px 40px;
             text-align: center;
             margin: 50px 0;
+        }
+
+        [data-theme="dark"] .cta-section {
+            background: #27272a;
+            border: 1px solid var(--border);
         }
 
         .cta-section h2 {
@@ -833,12 +855,12 @@
         }
 
         .cta-section p {
-            color: var(--gray-400);
+            color: #9ca3af;
         }
 
         .btn-cta {
             background: #fff;
-            color: var(--primary-dark);
+            color: #111111;
             padding: 12px 28px;
             border-radius: 8px;
             font-weight: 600;
@@ -849,11 +871,12 @@
         .btn-cta:hover {
             transform: translateY(-2px);
             box-shadow: 0 8px 20px rgba(152, 150, 150, 0.15);
-            color: #fff !important;
+            background: #e5e7eb;
+            color: #111111 !important;
         }
 
         .cta-note {
-            color: var(--gray-400);
+            color: #9ca3af;
             font-size: 0.9rem;
         }
 
@@ -927,6 +950,15 @@
             background: var(--bg-section) !important;
         }
 
+        /* Bootstrap overrides for dark mode */
+        [data-theme="dark"] .text-muted {
+            color: var(--text-secondary) !important;
+        }
+
+        [data-theme="dark"] .bg-white {
+            background-color: var(--bg-card) !important;
+        }
+
         /* Scroll animations */
         .scroll-animate {
             opacity: 0;
@@ -975,7 +1007,15 @@
         .variant-main .only-on-root-upwork {
             display: none !important;
         }
-        /* Reviews-only variant (default): show only testimonials */
+        /* Show resume button in navbar for upwork and reviews-only */
+        .variant-upwork .only-on-upwork-navbar,
+        .variant-reviews-only .only-on-upwork-navbar {
+            display: block !important;
+        }
+        .only-on-upwork-navbar {
+            display: none !important;
+        }
+        /* Reviews-only variant (default): show only testimonials + minimal navbar */
         .variant-reviews-only .hero-section,
         .variant-reviews-only #expertise,
         .variant-reviews-only #projects,
@@ -987,7 +1027,8 @@
         .variant-reviews-only footer {
             display: none !important;
         }
-        .variant-reviews-only .navbar {
+        /* Hide nav links in reviews-only, keep brand + theme + resume + hire */
+        .variant-reviews-only .nav-links-full {
             display: none !important;
         }
         .variant-reviews-only .hide-on-upwork {
@@ -1479,26 +1520,31 @@
                         </button>
                         <div className="collapse navbar-collapse justify-content-end" id="navbarNav">
                             <ul className="navbar-nav align-items-center">
-                                <li className="nav-item">
+                                <li className="nav-item nav-links-full">
                                     <a className="nav-link" href="https://appexchange.salesforce.com/appxConsultingListingDetail?listingId=50955f04-54da-4660-9ad1-a681333571da&legacy=true" target="_blank">
                                         <i className="bi bi-box-seam me-1"></i>AppExchange
                                     </a>
                                 </li>
-                                <li className="nav-item hide-on-upwork">
+                                <li className="nav-item hide-on-upwork nav-links-full">
                                     <a className="nav-link" href="https://github.com/shekharh500" target="_blank">
                                         <i className="bi bi-github me-1"></i>GitHub
                                     </a>
                                 </li>
-                                <li className="nav-item"><a className="nav-link" href="#expertise">Expertise</a></li>
-                                <li className="nav-item"><a className="nav-link" href="#projects">Projects</a></li>
-                                <li className="nav-item"><a className="nav-link" href="#certifications">Certifications</a></li>
-                                <li className="nav-item"><a className="nav-link" href="#apps">Apps</a></li>
-                                <li className="nav-item"><a className="nav-link" href="#experience">Experience</a></li>
-                                <li className="nav-item"><a className="nav-link" href="#reviews">Reviews</a></li>
+                                <li className="nav-item nav-links-full"><a className="nav-link" href="#expertise">Expertise</a></li>
+                                <li className="nav-item nav-links-full"><a className="nav-link" href="#projects">Projects</a></li>
+                                <li className="nav-item nav-links-full"><a className="nav-link" href="#certifications">Certifications</a></li>
+                                <li className="nav-item nav-links-full"><a className="nav-link" href="#apps">Apps</a></li>
+                                <li className="nav-item nav-links-full"><a className="nav-link" href="#experience">Experience</a></li>
+                                <li className="nav-item nav-links-full"><a className="nav-link" href="#reviews">Reviews</a></li>
                                 <li className="nav-item ms-2">
                                     <button className="theme-toggle" onClick={toggleTheme} title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>
                                         <i className={`bi ${theme === 'light' ? 'bi-moon-fill' : 'bi-sun-fill'}`}></i>
                                     </button>
+                                </li>
+                                <li className="nav-item ms-2 only-on-upwork-navbar">
+                                    <a className="nav-link btn-download-resume" href="Himanshu_Shekhar_Resume_1.pdf" download>
+                                        <i className="bi bi-download me-1"></i>Resume
+                                    </a>
                                 </li>
                                 <li className="nav-item ms-2 only-on-myprofile">
                                     <a className="nav-link btn-download-resume" href="Himanshu_Shekhar_Resume.pdf" download>
