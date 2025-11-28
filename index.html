@@ -14,12 +14,35 @@
             --gray-600: #525252;
             --gray-400: #9ca3af;
             --border: #e5e7eb;
+            --bg-main: #fafafa;
+            --bg-card: #fff;
+            --bg-section: #f0f4f8;
+            --bg-light: #f3f4f6;
+            --text-primary: #2d2d2d;
+            --text-secondary: #6b6b6b;
+            --navbar-bg: rgba(255,255,255,0.97);
+            --navbar-border: #ebebeb;
         }
-        
+
+        [data-theme="dark"] {
+            --primary-dark: #ffffff;
+            --gray-600: #a1a1aa;
+            --gray-400: #71717a;
+            --border: #3f3f46;
+            --bg-main: #18181b;
+            --bg-card: #27272a;
+            --bg-section: #1f1f23;
+            --bg-light: #3f3f46;
+            --text-primary: #fafafa;
+            --text-secondary: #a1a1aa;
+            --navbar-bg: rgba(24,24,27,0.97);
+            --navbar-border: #3f3f46;
+        }
+
         body {
             font-family: 'Inter', -apple-system, sans-serif;
-            background: #fafafa;
-            color: #2d2d2d;
+            background: var(--bg-main);
+            color: var(--text-primary);
             scroll-behavior: smooth;
         }
 
@@ -59,11 +82,33 @@
         .delay-4 { animation-delay: 0.4s; }
         .delay-5 { animation-delay: 0.5s; }
 
+        /* Theme Toggle */
+        .theme-toggle {
+            background: var(--bg-light);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            color: var(--text-primary);
+        }
+
+        .theme-toggle:hover {
+            background: var(--border);
+        }
+
+        .theme-toggle i {
+            font-size: 1rem;
+        }
+
         /* Navbar */
         .navbar {
-            background: rgba(255,255,255,0.97) !important;
+            background: var(--navbar-bg) !important;
             backdrop-filter: blur(10px);
-            border-bottom: 1px solid #ebebeb;
+            border-bottom: 1px solid var(--navbar-border);
             padding: 12px 0;
         }
 
@@ -73,8 +118,20 @@
             color: var(--primary-dark) !important;
         }
 
+        .navbar-toggler {
+            border-color: var(--border);
+        }
+
+        .navbar-toggler-icon {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(100, 100, 100, 1)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+        }
+
+        [data-theme="dark"] .navbar-toggler-icon {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(200, 200, 200, 1)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+        }
+
         .nav-link {
-            color: #525252 !important;
+            color: var(--gray-600) !important;
             font-weight: 500;
             font-size: 0.9rem;
             padding: 8px 16px !important;
@@ -83,15 +140,47 @@
 
         .nav-link:hover { color: var(--primary-dark) !important; }
 
+        /* Download Resume Button */
+        .btn-download-resume {
+            background: transparent;
+            border: 2px solid var(--primary-dark);
+            color: var(--primary-dark) !important;
+            padding: 6px 16px !important;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .btn-download-resume:hover {
+            background: var(--primary-dark);
+            color: var(--bg-card) !important;
+        }
+
+        [data-theme="dark"] .btn-download-resume:hover {
+            color: #18181b !important;
+        }
+
         .btn-hire {
             background: var(--primary-dark);
-            color: #fff !important;
+            color: var(--bg-main) !important;
             padding: 8px 20px !important;
             border-radius: 8px;
             font-weight: 600;
         }
 
-        .btn-hire:hover { background: #2d2d2d; color: #fff !important; }
+        .btn-hire:hover {
+            background: var(--gray-600);
+            color: var(--bg-main) !important;
+        }
+
+        [data-theme="dark"] .btn-hire {
+            color: #18181b !important;
+        }
+
+        [data-theme="dark"] .btn-hire:hover {
+            color: #18181b !important;
+        }
 
         /* Hero */
         .hero-section {
@@ -104,7 +193,7 @@
             height: 180px;
             border-radius: 20px;
             object-fit: cover;
-            border: 4px solid #f5f5f5;
+            border: 4px solid var(--border);
             box-shadow: 0 20px 40px rgba(0,0,0,0.1);
             animation: float 4s ease-in-out infinite;
         }
@@ -138,7 +227,7 @@
         }
 
         .hero-subtitle {
-            color: #6b6b6b;
+            color: var(--text-secondary);
             font-size: 1rem;
             line-height: 1.7;
         }
@@ -161,7 +250,7 @@
             text-align: center;
             padding: 20px 16px;
             border-radius: 12px;
-            background: #fff;
+            background: var(--bg-card);
             border: 1px solid var(--border);
             transition: all 0.3s;
         }
@@ -206,8 +295,8 @@
         .expertise-card {
             padding: 24px;
             border-radius: 16px;
-            border: 1px solid #e5e7eb;
-            background: #fff;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
             height: 100%;
             transition: all 0.3s;
             cursor: pointer;
@@ -240,14 +329,15 @@
 
         .expertise-card p {
             font-size: 0.9rem;
-            color: #6b6b6b;
+            color: var(--text-secondary);
             margin: 0;
         }
 
         /* Project Cards */
         .project-card {
             border-radius: 16px;
-            border: 1px solid #e5e7eb;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
             overflow: hidden;
             transition: all 0.3s;
             height: 100%;
@@ -271,8 +361,8 @@
         }
 
         .project-tech .badge {
-            background: #f3f4f6;
-            color: #525252;
+            background: var(--bg-light);
+            color: var(--gray-600);
             font-weight: 500;
             font-size: 0.75rem;
             padding: 6px 10px;
@@ -291,7 +381,7 @@
 
         .project-stat-label {
             font-size: 0.65rem;
-            color: #8a8a8a;
+            color: var(--gray-400);
             text-transform: uppercase;
         }
 
@@ -299,7 +389,8 @@
         .cert-card {
             padding: 20px 16px;
             border-radius: 12px;
-            border: 1px solid #e5e7eb;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
             text-align: center;
             transition: all 0.3s;
             height: 100%;
@@ -332,17 +423,17 @@
 
         .cert-date {
             font-size: 0.7rem;
-            color: #8a8a8a;
+            color: var(--gray-400);
             margin-top: 6px;
         }
 
         /* Open Source Apps */
         #apps {
-            background: #f0f4f8;
+            background: var(--bg-section);
         }
 
         .app-card {
-            background: #fff;
+            background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: 16px;
             padding: 24px;
@@ -419,7 +510,7 @@
 
         /* Tech Stack - Box Layout */
         .tech-box {
-            background: #fff;
+            background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: 12px;
             padding: 20px;
@@ -436,17 +527,17 @@
         }
 
         .tech-chip {
-            background: #f9fafb;
+            background: var(--bg-light);
             border: 1px solid var(--border);
             padding: 6px 12px;
             border-radius: 6px;
             font-size: 0.8rem;
-            color: #374151;
+            color: var(--text-primary);
             font-weight: 500;
         }
 
         .tech-badge {
-            background: #fff;
+            background: var(--bg-card);
             border: 1px solid var(--border);
             padding: 6px 12px;
             border-radius: 6px;
@@ -462,7 +553,7 @@
             padding: 24px;
             border-radius: 12px;
             border: 1px solid var(--border);
-            background: #fff;
+            background: var(--bg-card);
             margin-bottom: 12px;
         }
 
@@ -492,11 +583,11 @@
         }
 
         .timeline-skill {
-            background: #f3f4f6;
+            background: var(--bg-light);
             padding: 4px 10px;
             border-radius: 6px;
             font-size: 0.75rem;
-            color: #525252;
+            color: var(--gray-600);
         }
 
         /* Testimonials */
@@ -504,7 +595,7 @@
             padding: 24px;
             border-radius: 12px;
             border: 1px solid var(--border);
-            background: #fff;
+            background: var(--bg-card);
             height: 100%;
         }
 
@@ -516,7 +607,7 @@
 
         .testimonial-text {
             font-size: 0.9rem;
-            color: #374151;
+            color: var(--text-primary);
             font-style: italic;
             line-height: 1.7;
             margin-bottom: 16px;
@@ -530,7 +621,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #fff;
+            color: var(--bg-main);
             font-weight: 600;
             font-size: 0.85rem;
             flex-shrink: 0;
@@ -604,7 +695,7 @@
         }
 
         .modal-content {
-            background: #fff;
+            background: var(--bg-card);
             border-radius: 16px;
             max-width: 700px;
             width: 100%;
@@ -625,7 +716,7 @@
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            background: linear-gradient(135deg, #f8f9fa 0%, #fff 100%);
+            background: var(--bg-section);
             border-radius: 16px 16px 0 0;
         }
 
@@ -688,7 +779,7 @@
         .case-study-content {
             font-size: 0.9rem;
             line-height: 1.7;
-            color: #374151;
+            color: var(--text-primary);
         }
 
         .case-study-content ul {
@@ -701,7 +792,7 @@
         }
 
         .solution-highlight {
-            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            background: var(--bg-section);
             border-left: 4px solid #0176d3;
             padding: 16px 20px;
             border-radius: 0 8px 8px 0;
@@ -779,7 +870,27 @@
 
         .btn-outline-dark:hover {
             background: var(--primary-dark);
-            color: #fff;
+            color: var(--bg-main);
+        }
+
+        [data-theme="dark"] .btn-outline-dark {
+            border-color: var(--primary-dark);
+            color: var(--primary-dark);
+        }
+
+        [data-theme="dark"] .btn-outline-dark:hover {
+            background: var(--primary-dark);
+            color: #18181b;
+        }
+
+        [data-theme="dark"] .btn-dark {
+            background: var(--primary-dark);
+            color: #18181b;
+        }
+
+        [data-theme="dark"] .btn-dark:hover {
+            background: var(--gray-400);
+            color: #18181b;
         }
 
         .social-link {
@@ -805,9 +916,15 @@
         footer {
             text-align: center;
             padding: 24px 0;
-            border-top: 1px solid #e5e7eb;
-            color: #8a8a8a;
+            border-top: 1px solid var(--border);
+            color: var(--gray-400);
             font-size: 0.85rem;
+            background: var(--bg-main);
+        }
+
+        /* Section backgrounds */
+        .section-bg-light {
+            background: var(--bg-section) !important;
         }
 
         /* Scroll animations */
@@ -846,6 +963,18 @@
         .variant-upwork .hide-on-upwork {
             display: none !important;
         }
+        /* Main (MyProfile) variant: show download resume in navbar */
+        .variant-main .only-on-myprofile {
+            display: block !important;
+        }
+        /* Hide MyProfile-only elements by default */
+        .only-on-myprofile {
+            display: none !important;
+        }
+        /* Show download resume in hero for root/upwork, hide for myprofile */
+        .variant-main .only-on-root-upwork {
+            display: none !important;
+        }
         /* Reviews-only variant (default): show only testimonials */
         .variant-reviews-only .hero-section,
         .variant-reviews-only #expertise,
@@ -869,13 +998,13 @@
     <script>
         // Detect variant from URL params
         // Default: reviews only
-        // /?view=MyProfile3a4d3 for full profile with all links
-        // /?view=upwork3h94m for full profile but hides LinkedIn/GitHub/email
+        // /?view=MyProfile3a4d3g for full profile with all links
+        // /?view=upwork3h9e4m for full profile but hides LinkedIn/GitHub/email
         (function() {
             const params = new URLSearchParams(window.location.search);
             const variant = params.get("view");
-            const isMain = variant === "MyProfile3a4d3";
-            const isUpwork = variant === "upwork3h94m";
+            const isMain = variant === "MyProfile3a4d3g";
+            const isUpwork = variant === "upwork3h9e4m";
 
             if (isMain) {
                 document.documentElement.classList.add("variant-main");
@@ -1312,40 +1441,79 @@
             }
         ];
 
+        // Theme Context
+        const ThemeContext = React.createContext();
+
+        const ThemeProvider = ({ children }) => {
+            const [theme, setTheme] = useState(() => {
+                const saved = localStorage.getItem('theme');
+                return saved || 'light';
+            });
+
+            useEffect(() => {
+                document.documentElement.setAttribute('data-theme', theme);
+                localStorage.setItem('theme', theme);
+            }, [theme]);
+
+            const toggleTheme = () => {
+                setTheme(prev => prev === 'light' ? 'dark' : 'light');
+            };
+
+            return (
+                <ThemeContext.Provider value={{ theme, toggleTheme }}>
+                    {children}
+                </ThemeContext.Provider>
+            );
+        };
+
         // Components
-        const Navbar = () => (
-            <nav className="navbar navbar-expand-lg fixed-top">
-                <div className="container">
-                    <a className="navbar-brand" href="#">Himanshu Shekhar</a>
-                    <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                        <span className="navbar-toggler-icon"></span>
-                    </button>
-                    <div className="collapse navbar-collapse justify-content-end" id="navbarNav">
-                        <ul className="navbar-nav align-items-center">
-                            <li className="nav-item">
-                                <a className="nav-link" href="https://appexchange.salesforce.com/appxConsultingListingDetail?listingId=50955f04-54da-4660-9ad1-a681333571da&legacy=true" target="_blank">
-                                    <i className="bi bi-box-seam me-1"></i>AppExchange
-                                </a>
-                            </li>
-                            <li className="nav-item hide-on-upwork">
-                                <a className="nav-link" href="https://github.com/shekharh500" target="_blank">
-                                    <i className="bi bi-github me-1"></i>GitHub
-                                </a>
-                            </li>
-                            <li className="nav-item"><a className="nav-link" href="#expertise">Expertise</a></li>
-                            <li className="nav-item"><a className="nav-link" href="#projects">Projects</a></li>
-                            <li className="nav-item"><a className="nav-link" href="#certifications">Certifications</a></li>
-                            <li className="nav-item"><a className="nav-link" href="#apps">Apps</a></li>
-                            <li className="nav-item"><a className="nav-link" href="#experience">Experience</a></li>
-                            <li className="nav-item"><a className="nav-link" href="#reviews">Reviews</a></li>
-                            <li className="nav-item ms-2">
-                                <a className="nav-link btn-hire" href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank">Hire Me</a>
-                            </li>
-                        </ul>
+        const Navbar = () => {
+            const { theme, toggleTheme } = React.useContext(ThemeContext);
+
+            return (
+                <nav className="navbar navbar-expand-lg fixed-top">
+                    <div className="container">
+                        <a className="navbar-brand" href="#">Himanshu Shekhar</a>
+                        <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                            <span className="navbar-toggler-icon"></span>
+                        </button>
+                        <div className="collapse navbar-collapse justify-content-end" id="navbarNav">
+                            <ul className="navbar-nav align-items-center">
+                                <li className="nav-item">
+                                    <a className="nav-link" href="https://appexchange.salesforce.com/appxConsultingListingDetail?listingId=50955f04-54da-4660-9ad1-a681333571da&legacy=true" target="_blank">
+                                        <i className="bi bi-box-seam me-1"></i>AppExchange
+                                    </a>
+                                </li>
+                                <li className="nav-item hide-on-upwork">
+                                    <a className="nav-link" href="https://github.com/shekharh500" target="_blank">
+                                        <i className="bi bi-github me-1"></i>GitHub
+                                    </a>
+                                </li>
+                                <li className="nav-item"><a className="nav-link" href="#expertise">Expertise</a></li>
+                                <li className="nav-item"><a className="nav-link" href="#projects">Projects</a></li>
+                                <li className="nav-item"><a className="nav-link" href="#certifications">Certifications</a></li>
+                                <li className="nav-item"><a className="nav-link" href="#apps">Apps</a></li>
+                                <li className="nav-item"><a className="nav-link" href="#experience">Experience</a></li>
+                                <li className="nav-item"><a className="nav-link" href="#reviews">Reviews</a></li>
+                                <li className="nav-item ms-2">
+                                    <button className="theme-toggle" onClick={toggleTheme} title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>
+                                        <i className={`bi ${theme === 'light' ? 'bi-moon-fill' : 'bi-sun-fill'}`}></i>
+                                    </button>
+                                </li>
+                                <li className="nav-item ms-2 only-on-myprofile">
+                                    <a className="nav-link btn-download-resume" href="Himanshu_Shekhar_Resume.pdf" download>
+                                        <i className="bi bi-download me-1"></i>Resume
+                                    </a>
+                                </li>
+                                <li className="nav-item ms-2">
+                                    <a className="nav-link btn-hire" href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank">Hire Me</a>
+                                </li>
+                            </ul>
+                        </div>
                     </div>
-                </div>
-            </nav>
-        );
+                </nav>
+            );
+        };
 
         const Hero = () => (
             <section className="hero-section">
@@ -1371,6 +1539,9 @@
                                 From complex integrations to AppExchange apps—clean, governor-limit-friendly code that teams can maintain.
                             </p>
                             <div className="d-flex gap-2 flex-wrap animate-fadeInUp delay-3">
+                                <a href="Himanshu_Shekhar_Resume_1.pdf" download className="btn btn-dark px-3 py-2 only-on-root-upwork">
+                                    <i className="bi bi-download me-1"></i>Download Resume
+                                </a>
                                 <a href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank" className="btn btn-dark px-3 py-2">
                                     <i className="bi bi-arrow-up-right-circle me-1"></i>Hire on Upwork
                                 </a>
@@ -1430,7 +1601,7 @@
             const [activeTab, setActiveTab] = useState('all');
             
             return (
-                <section id="projects" className="py-5 bg-light">
+                <section id="projects" className="py-5 section-bg-light">
                     <div className="container">
                         <p className="section-title">Case Studies</p>
                         <h2 className="section-heading">Featured Projects</h2>
@@ -1839,7 +2010,11 @@
             );
         };
 
-        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+        ReactDOM.createRoot(document.getElementById('root')).render(
+            <ThemeProvider>
+                <App />
+            </ThemeProvider>
+        );
     </script>
 </body>
 </html>
