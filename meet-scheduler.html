@@ -799,7 +799,7 @@
             <div class="meeting-details">
                 <div class="detail-item">
                     <i class="bi bi-clock"></i>
-                    <span id="durationDisplay">30 minutes</span>
+                    <span id="durationDisplay">45 minutes</span>
                 </div>
                 <div class="detail-item">
                     <i class="bi bi-camera-video"></i>
@@ -812,20 +812,6 @@
                 <div class="detail-item">
                     <i class="bi bi-globe"></i>
                     <span>Works with any calendar app</span>
-                </div>
-            </div>
-
-            <div class="duration-selector">
-                <label>Meeting Duration</label>
-                <div class="duration-options">
-                    <button class="duration-btn selected" data-duration="30">
-                        <span>30</span>
-                        <small>min</small>
-                    </button>
-                    <button class="duration-btn" data-duration="60">
-                        <span>60</span>
-                        <small>min</small>
-                    </button>
                 </div>
             </div>
         </aside>
@@ -934,7 +920,7 @@
         // State
         let selectedDate = null;
         let selectedTime = null;
-        let selectedDuration = 30;
+        let selectedDuration = 45; // Fixed 45-minute appointments (from Google Calendar Appointment Schedule)
         let currentMonth = new Date();
         let emailVerified = false;
         let verificationCode = null;
@@ -974,22 +960,6 @@
 
         // Setup Event Listeners
         function setupEventListeners() {
-            // Duration buttons
-            document.querySelectorAll('.duration-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    document.querySelectorAll('.duration-btn').forEach(b => b.classList.remove('selected'));
-                    btn.classList.add('selected');
-                    selectedDuration = parseInt(btn.dataset.duration);
-                    document.getElementById('durationDisplay').textContent = `${selectedDuration} minutes`;
-                    // Re-fetch availability with new duration
-                    selectedDate = null;
-                    selectedTime = null;
-                    timeSection.style.display = 'none';
-                    formSection.classList.remove('visible');
-                    fetchAvailableDates();
-                });
-            });
-
             // Calendar navigation
             document.getElementById('prevMonth').addEventListener('click', () => {
                 currentMonth.setMonth(currentMonth.getMonth() - 1);
