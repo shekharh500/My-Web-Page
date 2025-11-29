@@ -5,6 +5,7 @@ const { google } = require('googleapis');
 const { v4: uuidv4 } = require('uuid');
 const fs = require('fs');
 const path = require('path');
+const nodemailer = require('nodemailer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -41,6 +42,76 @@ const DEFAULT_WORKING_HOURS = {
     5: { start: '16:15', end: '23:00' },  // Friday
     6: { start: '16:15', end: '23:00' }   // Saturday
 };
+
+// OTP Storage (in-memory with expiration)
+const otpStore = new Map();
+const OTP_EXPIRY_MINUTES = 10;
+
+// Email transporter configuration
+const emailTransporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+        user: process.env.SMTP_EMAIL,
+        pass: process.env.SMTP_PASSWORD  // Use App Password for Gmail
+    }
+});
+
+// Generate 6-digit OTP
+function generateOTP() {
+    return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+// Store OTP with expiration
+function storeOTP(email, otp) {
+    const normalizedEmail = email.toLowerCase().trim();
+    otpStore.set(normalizedEmail, {
+        otp,
+        expiresAt: Date.now() + (OTP_EXPIRY_MINUTES * 60 * 1000),
+        attempts: 0
+    });
+}
+
+// Verify OTP
+function verifyOTP(email, otp) {
+    const normalizedEmail = email.toLowerCase().trim();
+    const stored = otpStore.get(normalizedEmail);
+
+    if (!stored) {
+        return { valid: false, error: 'No OTP found. Please request a new code.' };
+    }
+
+    if (Date.now() > stored.expiresAt) {
+        otpStore.delete(normalizedEmail);
+        return { valid: false, error: 'OTP has expired. Please request a new code.' };
+    }
+
+    stored.attempts++;
+    if (stored.attempts > 5) {
+        otpStore.delete(normalizedEmail);
+        return { valid: false, error: 'Too many failed attempts. Please request a new code.' };
+    }
+
+    if (stored.otp !== otp) {
+        return { valid: false, error: 'Invalid OTP. Please try again.' };
+    }
+
+    // OTP is valid - mark as verified but don't delete yet (needed for booking)
+    stored.verified = true;
+    return { valid: true };
+}
+
+// Check if email is verified
+function isEmailVerified(email) {
+    const normalizedEmail = email.toLowerCase().trim();
+    const stored = otpStore.get(normalizedEmail);
+    return stored && stored.verified && Date.now() <= stored.expiresAt;
+}
+
+// Clear verified OTP after successful booking
+function clearOTP(email) {
+    const normalizedEmail = email.toLowerCase().trim();
+    otpStore.delete(normalizedEmail);
+}
 
 // CORS configuration
 app.use(cors({
@@ -533,6 +604,119 @@ app.post('/api/check-slot', async (req, res) => {
     }
 });
 
+// Send OTP for email verification
+app.post('/api/send-otp', async (req, res) => {
+    const { email } = req.body;
+
+    if (!email) {
+        return res.status(400).json({
+            success: false,
+            error: 'Email is required'
+        });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Please enter a valid email address'
+        });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
+    // Check if this email already has a future booking
+    const existingBookings = loadBookings();
+    const now = new Date();
+
+    const hasFutureBooking = existingBookings.some(booking => {
+        const bookingStart = new Date(booking.startTime);
+        return booking.email.toLowerCase().trim() === normalizedEmail && bookingStart > now;
+    });
+
+    if (hasFutureBooking) {
+        return res.status(409).json({
+            success: false,
+            error: 'You already have an upcoming meeting scheduled. Only one future booking per email is allowed.'
+        });
+    }
+
+    // Rate limit OTP requests (max 3 per hour per email)
+    const stored = otpStore.get(normalizedEmail);
+    if (stored && stored.requestCount >= 3 && Date.now() - stored.firstRequestTime < 60 * 60 * 1000) {
+        return res.status(429).json({
+            success: false,
+            error: 'Too many OTP requests. Please try again later.'
+        });
+    }
+
+    try {
+        const otp = generateOTP();
+        storeOTP(normalizedEmail, otp);
+
+        // Track request count for rate limiting
+        const currentStored = otpStore.get(normalizedEmail);
+        currentStored.requestCount = (stored?.requestCount || 0) + 1;
+        currentStored.firstRequestTime = stored?.firstRequestTime || Date.now();
+
+        // Send OTP email
+        await emailTransporter.sendMail({
+            from: `"AQBEE Innovations" <${process.env.SMTP_EMAIL}>`,
+            to: normalizedEmail,
+            subject: 'Your Meeting Booking Verification Code',
+            html: `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                    <h2 style="color: #333;">Email Verification</h2>
+                    <p>Your verification code for booking a meeting with AQBEE Innovations is:</p>
+                    <div style="background-color: #f5f5f5; padding: 20px; text-align: center; margin: 20px 0;">
+                        <span style="font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #007bff;">${otp}</span>
+                    </div>
+                    <p>This code will expire in ${OTP_EXPIRY_MINUTES} minutes.</p>
+                    <p style="color: #666; font-size: 12px;">If you didn't request this code, please ignore this email.</p>
+                </div>
+            `
+        });
+
+        res.json({
+            success: true,
+            message: 'Verification code sent to your email'
+        });
+
+    } catch (error) {
+        console.error('Error sending OTP:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to send verification code. Please try again.'
+        });
+    }
+});
+
+// Verify OTP
+app.post('/api/verify-otp', (req, res) => {
+    const { email, otp } = req.body;
+
+    if (!email || !otp) {
+        return res.status(400).json({
+            success: false,
+            error: 'Email and OTP are required'
+        });
+    }
+
+    const result = verifyOTP(email, otp);
+
+    if (result.valid) {
+        res.json({
+            success: true,
+            message: 'Email verified successfully'
+        });
+    } else {
+        res.status(400).json({
+            success: false,
+            error: result.error
+        });
+    }
+});
+
 // Book a meeting
 app.post('/api/book', async (req, res) => {
     const calendar = await getCalendarClient();
@@ -565,6 +749,31 @@ app.post('/api/book', async (req, res) => {
         return res.status(400).json({
             success: false,
             error: 'Please enter a valid email address'
+        });
+    }
+
+    // Check if this email already has a future booking
+    const existingBookings = loadBookings();
+    const now = new Date();
+    const normalizedEmail = email.toLowerCase().trim();
+
+    const hasFutureBooking = existingBookings.some(booking => {
+        const bookingStart = new Date(booking.startTime);
+        return booking.email.toLowerCase().trim() === normalizedEmail && bookingStart > now;
+    });
+
+    if (hasFutureBooking) {
+        return res.status(409).json({
+            success: false,
+            error: 'You already have an upcoming meeting scheduled. Only one future booking per email is allowed.'
+        });
+    }
+
+    // Verify that email has been verified via OTP
+    if (!isEmailVerified(email)) {
+        return res.status(403).json({
+            success: false,
+            error: 'Email not verified. Please verify your email with OTP first.'
         });
     }
 
@@ -679,6 +888,9 @@ app.post('/api/book', async (req, res) => {
             eventId: createdEvent.id,
             timestamp: Date.now()
         });
+
+        // Clear the OTP verification after successful booking
+        clearOTP(email);
 
         res.json({
             success: true,

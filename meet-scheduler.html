@@ -685,6 +685,106 @@
             min-height: 80px;
         }
 
+        /* Email verification wrapper */
+        .email-verify-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+
+        .email-verify-wrapper input {
+            flex: 1;
+        }
+
+        .btn-verify-email {
+            padding: 10px 16px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .btn-verify-email:hover:not(:disabled) {
+            background: var(--accent-dark, #0056b3);
+        }
+
+        .btn-verify-email:disabled {
+            background: var(--gray-400);
+            cursor: not-allowed;
+        }
+
+        .btn-verify-email.sending {
+            background: var(--gray-400);
+        }
+
+        /* OTP Section */
+        .otp-section {
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .otp-input-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+
+        .otp-input-wrapper input {
+            flex: 1;
+            letter-spacing: 8px;
+            font-size: 18px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .btn-verify-otp {
+            padding: 10px 20px;
+            background: var(--primary-dark);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-verify-otp:hover:not(:disabled) {
+            background: var(--gray-600);
+        }
+
+        .btn-verify-otp:disabled {
+            background: var(--gray-400);
+            cursor: not-allowed;
+        }
+
+        .email-verified {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #059669;
+            font-size: 13px;
+            font-weight: 500;
+            margin-top: 8px;
+        }
+
+        .email-verified i {
+            font-size: 16px;
+        }
+
         .selected-time-display {
             background: var(--accent-light);
             border-radius: 8px;
@@ -892,9 +992,30 @@
                         </div>
                         <div class="form-group">
                             <label>Your Business Email *</label>
-                            <input type="email" id="email" placeholder="john@yourcompany.com" required>
+                            <div class="email-verify-wrapper">
+                                <input type="email" id="email" placeholder="john@yourcompany.com" required>
+                                <button type="button" id="sendOtpBtn" class="btn-verify-email" disabled>
+                                    Verify Email
+                                </button>
+                            </div>
                             <div class="field-hint">Business email required (no Gmail, Yahoo, etc.)</div>
                             <div class="field-error" id="emailError" style="display: none;"></div>
+                        </div>
+
+                        <!-- OTP Verification Section (hidden by default) -->
+                        <div class="form-group otp-section" id="otpSection" style="display: none;">
+                            <label>Enter Verification Code *</label>
+                            <div class="otp-input-wrapper">
+                                <input type="text" id="otpInput" placeholder="Enter 6-digit code" maxlength="6" pattern="[0-9]{6}">
+                                <button type="button" id="verifyOtpBtn" class="btn-verify-otp">
+                                    Verify
+                                </button>
+                            </div>
+                            <div class="field-hint" id="otpHint">Check your email for the verification code</div>
+                            <div class="field-error" id="otpError" style="display: none;"></div>
+                            <div class="email-verified" id="emailVerified" style="display: none;">
+                                <i class="bi bi-check-circle-fill"></i> Email verified
+                            </div>
                         </div>
 
                         <div class="form-group">
@@ -964,6 +1085,17 @@
         const emailError = document.getElementById('emailError');
         const nameError = document.getElementById('nameError');
         const backToTimes = document.getElementById('backToTimes');
+        const sendOtpBtn = document.getElementById('sendOtpBtn');
+        const otpSection = document.getElementById('otpSection');
+        const otpInput = document.getElementById('otpInput');
+        const verifyOtpBtn = document.getElementById('verifyOtpBtn');
+        const otpError = document.getElementById('otpError');
+        const otpHint = document.getElementById('otpHint');
+        const emailVerified = document.getElementById('emailVerified');
+
+        // Email verification state
+        let isEmailVerified = false;
+        let verifiedEmail = null;
         const successSection = document.getElementById('successSection');
         const successLinks = document.getElementById('successLinks');
         const successEmail = document.getElementById('successEmail');
@@ -1005,6 +1137,180 @@
 
             // Form submission
             bookingForm.addEventListener('submit', handleBooking);
+
+            // OTP - Send verification code
+            sendOtpBtn.addEventListener('click', handleSendOTP);
+
+            // OTP - Verify code
+            verifyOtpBtn.addEventListener('click', handleVerifyOTP);
+
+            // OTP input - only allow numbers
+            otpInput.addEventListener('input', (e) => {
+                e.target.value = e.target.value.replace(/[^0-9]/g, '');
+                otpError.style.display = 'none';
+            });
+
+            // OTP input - submit on Enter
+            otpInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleVerifyOTP();
+                }
+            });
+        }
+
+        // Handle Send OTP
+        async function handleSendOTP() {
+            const email = emailInput.value.trim().toLowerCase();
+
+            if (!validateEmailFormat(email)) {
+                return;
+            }
+
+            sendOtpBtn.disabled = true;
+            sendOtpBtn.textContent = 'Sending...';
+            sendOtpBtn.classList.add('sending');
+
+            try {
+                const response = await fetch(`${API_BASE}/api/send-otp`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Show OTP input section
+                    otpSection.style.display = 'block';
+                    otpInput.focus();
+                    otpHint.textContent = `Verification code sent to ${email}`;
+                    otpHint.style.color = '#059669';
+
+                    // Disable email input while verifying
+                    emailInput.readOnly = true;
+                    sendOtpBtn.textContent = 'Resend Code';
+                    sendOtpBtn.classList.remove('sending');
+
+                    // Enable resend after 60 seconds
+                    let countdown = 60;
+                    sendOtpBtn.textContent = `Resend (${countdown}s)`;
+                    const timer = setInterval(() => {
+                        countdown--;
+                        if (countdown <= 0) {
+                            clearInterval(timer);
+                            sendOtpBtn.disabled = false;
+                            sendOtpBtn.textContent = 'Resend Code';
+                        } else {
+                            sendOtpBtn.textContent = `Resend (${countdown}s)`;
+                        }
+                    }, 1000);
+                } else {
+                    showFieldError(emailInput, emailError, data.error || 'Failed to send verification code');
+                    sendOtpBtn.disabled = false;
+                    sendOtpBtn.textContent = 'Verify Email';
+                    sendOtpBtn.classList.remove('sending');
+                }
+            } catch (error) {
+                console.error('Send OTP error:', error);
+                showFieldError(emailInput, emailError, 'Failed to send verification code. Please try again.');
+                sendOtpBtn.disabled = false;
+                sendOtpBtn.textContent = 'Verify Email';
+                sendOtpBtn.classList.remove('sending');
+            }
+        }
+
+        // Handle Verify OTP
+        async function handleVerifyOTP() {
+            const email = emailInput.value.trim().toLowerCase();
+            const otp = otpInput.value.trim();
+
+            if (otp.length !== 6) {
+                otpError.textContent = 'Please enter the 6-digit code';
+                otpError.style.display = 'block';
+                return;
+            }
+
+            verifyOtpBtn.disabled = true;
+            verifyOtpBtn.textContent = 'Verifying...';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/verify-otp`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, otp })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Mark as verified
+                    isEmailVerified = true;
+                    verifiedEmail = email;
+
+                    // Update UI
+                    otpInput.style.display = 'none';
+                    verifyOtpBtn.style.display = 'none';
+                    otpHint.style.display = 'none';
+                    emailVerified.style.display = 'flex';
+                    sendOtpBtn.style.display = 'none';
+                    emailInput.classList.add('valid');
+
+                    // Enable submit button if all validations pass
+                    updateSubmitButton();
+                } else {
+                    otpError.textContent = data.error || 'Invalid verification code';
+                    otpError.style.display = 'block';
+                    verifyOtpBtn.disabled = false;
+                    verifyOtpBtn.textContent = 'Verify';
+                }
+            } catch (error) {
+                console.error('Verify OTP error:', error);
+                otpError.textContent = 'Verification failed. Please try again.';
+                otpError.style.display = 'block';
+                verifyOtpBtn.disabled = false;
+                verifyOtpBtn.textContent = 'Verify';
+            }
+        }
+
+        // Validate email format (without OTP check)
+        function validateEmailFormat(email) {
+            // Check for special characters in local part
+            const localPart = email.split('@')[0];
+            if (/[+!#$%^&*()={}|\\:";'<>?,/]/.test(localPart)) {
+                showFieldError(emailInput, emailError, 'Email cannot contain special characters like +, !, #, etc.');
+                return false;
+            }
+
+            // Basic email format
+            const emailRegex = /^[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
+            if (!emailRegex.test(email)) {
+                showFieldError(emailInput, emailError, 'Please enter a valid email address');
+                return false;
+            }
+
+            const domain = email.split('@')[1];
+
+            // Personal email check
+            if (isPersonalEmail(domain)) {
+                showFieldError(emailInput, emailError, 'Please use your business email. Personal emails like Gmail, Yahoo, etc. are not allowed.');
+                return false;
+            }
+
+            // Disposable email check
+            if (isDisposableEmail(domain)) {
+                showFieldError(emailInput, emailError, 'Disposable email addresses are not allowed');
+                return false;
+            }
+
+            return true;
+        }
+
+        // Update submit button state
+        function updateSubmitButton() {
+            const nameValid = nameInput.value.trim().length >= 2;
+            const descriptionValid = document.getElementById('description').value.trim().length > 0;
+            submitBtn.disabled = !(isEmailVerified && nameValid && descriptionValid);
         }
 
         // Reset right panel to initial state
@@ -1026,11 +1332,42 @@
 
         // Setup Validation
         function setupValidation() {
-            // Email validation on blur
-            emailInput.addEventListener('blur', validateEmail);
+            // Email validation on blur - enable verify button if valid
+            emailInput.addEventListener('blur', () => {
+                const email = emailInput.value.trim().toLowerCase();
+                if (validateEmailFormat(email)) {
+                    sendOtpBtn.disabled = false;
+                    emailInput.classList.remove('error');
+                } else {
+                    sendOtpBtn.disabled = true;
+                }
+            });
+
             emailInput.addEventListener('input', () => {
                 emailError.style.display = 'none';
                 emailInput.classList.remove('error', 'valid');
+                // Reset verification state if email changes
+                if (isEmailVerified && emailInput.value.trim().toLowerCase() !== verifiedEmail) {
+                    isEmailVerified = false;
+                    verifiedEmail = null;
+                    otpSection.style.display = 'none';
+                    emailVerified.style.display = 'none';
+                    sendOtpBtn.style.display = 'block';
+                    sendOtpBtn.textContent = 'Verify Email';
+                    emailInput.readOnly = false;
+                    otpInput.value = '';
+                    otpInput.style.display = 'block';
+                    verifyOtpBtn.style.display = 'block';
+                    otpHint.style.display = 'block';
+                }
+                // Enable verify button if email looks valid
+                const email = emailInput.value.trim().toLowerCase();
+                if (email.includes('@') && email.includes('.')) {
+                    sendOtpBtn.disabled = false;
+                } else {
+                    sendOtpBtn.disabled = true;
+                }
+                updateSubmitButton();
             });
 
             // Name validation
@@ -1038,7 +1375,11 @@
             nameInput.addEventListener('input', () => {
                 nameError.style.display = 'none';
                 nameInput.classList.remove('error');
+                updateSubmitButton();
             });
+
+            // Description validation
+            document.getElementById('description').addEventListener('input', updateSubmitButton);
         }
 
         // Validate Name
@@ -1482,7 +1823,18 @@
                 return;
             }
 
-            if (!validateEmail()) {
+            // Check email verification
+            if (!isEmailVerified) {
+                showFieldError(emailInput, emailError, 'Please verify your email address first');
+                emailInput.focus();
+                return;
+            }
+
+            // Make sure verified email matches current email
+            if (verifiedEmail !== email) {
+                showFieldError(emailInput, emailError, 'Email has changed. Please verify again.');
+                isEmailVerified = false;
+                verifiedEmail = null;
                 emailInput.focus();
                 return;
             }
