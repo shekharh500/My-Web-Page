@@ -354,9 +354,10 @@
 
         .calendar-day.available {
             font-weight: 500;
+            position: relative;
         }
 
-        .calendar-day.available::after {
+        .calendar-day.available:not(.selected)::after {
             content: '';
             position: absolute;
             bottom: 4px;
@@ -783,14 +784,14 @@
     <!-- Header -->
     <header class="header">
         <div class="header-content">
-            <a href="https://himanshu-shekhar.com/?view=MyProfile3p6r9o" class="brand">
+            <a href="https://himanshu-shekhar.com/MyProfile3p6r9o" class="brand">
                 <div class="brand-avatar">HS</div>
                 <div class="brand-info">
                     <h1>Himanshu Shekhar</h1>
                     <p>Salesforce Solution Architect</p>
                 </div>
             </a>
-            <a href="https://himanshu-shekhar.com/?view=MyProfile3p6r9o" class="back-link">
+            <a href="https://himanshu-shekhar.com/MyProfile3p6r9o" class="back-link">
                 <i class="bi bi-arrow-left"></i>
                 Back to Profile
             </a>
@@ -1268,19 +1269,30 @@
             calendarGrid.innerHTML = html;
 
             // Add click handlers to available days only
-            calendarGrid.querySelectorAll('.calendar-day.available:not(.disabled)').forEach(dayEl => {
+            const availableDayEls = calendarGrid.querySelectorAll('.calendar-day.available:not(.disabled)');
+            availableDayEls.forEach(dayEl => {
                 dayEl.addEventListener('click', () => {
-                    // Remove previous selection
-                    calendarGrid.querySelectorAll('.calendar-day').forEach(d => d.classList.remove('selected'));
-                    dayEl.classList.add('selected');
-
-                    selectedDate = new Date(dayEl.dataset.date);
-                    selectedTime = null;
-                    formSection.classList.remove('visible');
-                    successSection.style.display = 'none';
-                    fetchTimeSlots(dayEl.dataset.datestr);
+                    selectDate(dayEl);
                 });
             });
+
+            // Auto-select first available date if no date is currently selected
+            if (!selectedDate && availableDayEls.length > 0) {
+                selectDate(availableDayEls[0]);
+            }
+        }
+
+        // Select a date
+        function selectDate(dayEl) {
+            // Remove previous selection
+            calendarGrid.querySelectorAll('.calendar-day').forEach(d => d.classList.remove('selected'));
+            dayEl.classList.add('selected');
+
+            selectedDate = new Date(dayEl.dataset.date);
+            selectedTime = null;
+            formSection.classList.remove('visible');
+            successSection.style.display = 'none';
+            fetchTimeSlots(dayEl.dataset.datestr);
         }
 
         // Fetch time slots for a specific date from API

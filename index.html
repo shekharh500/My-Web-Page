@@ -1268,15 +1268,18 @@
     </style>
 
     <script>
-        // Detect variant from URL params
+        // Detect variant from URL path or query params
         // Default: welcome page only
-        // /?view=MyProfile3p6r9o for full profile with all links
-        // /?view=upwork3u6p9w for full profile but hides LinkedIn/GitHub/email
+        // /MyProfile3p6r9o for full profile with all links
+        // /upwork3u6p9w for full profile but hides LinkedIn/GitHub/email
         (function() {
+            const path = window.location.pathname;
             const params = new URLSearchParams(window.location.search);
             const variant = params.get("view");
-            const isMain = variant === "MyProfile3p6r9o";
-            const isUpwork = variant === "upwork3u6p9w";
+
+            // Check path first, then fall back to query param
+            const isMain = path.includes("MyProfile3p6r9o") || variant === "MyProfile3p6r9o";
+            const isUpwork = path.includes("upwork3u6p9w") || variant === "upwork3u6p9w";
 
             if (isMain) {
                 document.documentElement.classList.add("variant-main");
