@@ -61,16 +61,6 @@ function generateOTP() {
     return Math.floor(100000 + Math.random() * 900000).toString();
 }
 
-// Store OTP with expiration
-function storeOTP(email, otp) {
-    const normalizedEmail = email.toLowerCase().trim();
-    otpStore.set(normalizedEmail, {
-        otp,
-        expiresAt: Date.now() + (OTP_EXPIRY_MINUTES * 60 * 1000),
-        attempts: 0
-    });
-}
-
 // Verify OTP
 function verifyOTP(email, otp) {
     const normalizedEmail = email.toLowerCase().trim();
@@ -642,8 +632,14 @@ app.post('/api/send-otp', async (req, res) => {
     }
 
     // Rate limit OTP requests (max 3 per hour per email)
-    const stored = otpStore.get(normalizedEmail);
-    if (stored && stored.requestCount >= 3 && Date.now() - stored.firstRequestTime < 60 * 60 * 1000) {
+    const existingOtp = otpStore.get(normalizedEmail);
+    const requestCount = existingOtp?.requestCount || 0;
+    const firstRequestTime = existingOtp?.firstRequestTime || Date.now();
+
+    // Reset rate limit after 1 hour
+    const isRateLimitExpired = Date.now() - firstRequestTime >= 60 * 60 * 1000;
+
+    if (!isRateLimitExpired && requestCount >= 3) {
         return res.status(429).json({
             success: false,
             error: 'Too many OTP requests. Please try again later.'
@@ -652,12 +648,15 @@ app.post('/api/send-otp', async (req, res) => {
 
     try {
         const otp = generateOTP();
-        storeOTP(normalizedEmail, otp);
 
-        // Track request count for rate limiting
-        const currentStored = otpStore.get(normalizedEmail);
-        currentStored.requestCount = (stored?.requestCount || 0) + 1;
-        currentStored.firstRequestTime = stored?.firstRequestTime || Date.now();
+        // Store OTP with rate limiting info
+        otpStore.set(normalizedEmail, {
+            otp,
+            expiresAt: Date.now() + (OTP_EXPIRY_MINUTES * 60 * 1000),
+            attempts: 0,
+            requestCount: isRateLimitExpired ? 1 : requestCount + 1,
+            firstRequestTime: isRateLimitExpired ? Date.now() : firstRequestTime
+        });
 
         // Send OTP email
         await emailTransporter.sendMail({
