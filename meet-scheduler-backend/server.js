@@ -301,11 +301,15 @@ function formatTimeDisplay(hours, minutes) {
 
 // Health check
 app.get('/', (req, res) => {
+    const tokens = loadOwnerTokens();
     const authenticated = isOwnerAuthenticated();
     res.json({
         status: 'ok',
         service: 'Meeting Scheduler API',
         ownerConnected: authenticated,
+        hasTokens: !!tokens,
+        hasRefreshToken: !!(tokens?.refresh_token),
+        tokenScopes: tokens?.scope || null,
         setupUrl: authenticated ? null : '/auth/setup',
         config: {
             maxDaysInAdvance: SCHEDULING_CONFIG.maxDaysInAdvance,
@@ -313,6 +317,39 @@ app.get('/', (req, res) => {
             meetingDuration: SCHEDULING_CONFIG.meetingDuration
         }
     });
+});
+
+// Debug endpoint - test Gmail API
+app.get('/api/debug/gmail', async (req, res) => {
+    try {
+        const tokens = loadOwnerTokens();
+        if (!tokens) {
+            return res.json({ error: 'No tokens found', hasEnvVar: !!process.env.GOOGLE_TOKENS });
+        }
+
+        const oauth2Client = await getAuthenticatedClient();
+        if (!oauth2Client) {
+            return res.json({ error: 'Failed to get authenticated client' });
+        }
+
+        // Try to get Gmail profile to test if Gmail API works
+        const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
+        const profile = await gmail.users.getProfile({ userId: 'me' });
+
+        res.json({
+            success: true,
+            email: profile.data.emailAddress,
+            messagesTotal: profile.data.messagesTotal,
+            scopes: tokens.scope?.split(' ') || [],
+            hasGmailScope: tokens.scope?.includes('gmail.send') || false
+        });
+    } catch (error) {
+        res.json({
+            error: error.message,
+            code: error.code,
+            details: error.errors || null
+        });
+    }
 });
 
 // Owner setup - One time Google OAuth
@@ -788,9 +825,18 @@ app.post('/api/send-otp', async (req, res) => {
 
     } catch (error) {
         console.error('Error sending OTP:', error);
+        console.error('Error details:', error.message);
+        console.error('Error stack:', error.stack);
+
+        // Return more detailed error in development
+        const errorMessage = process.env.NODE_ENV === 'production'
+            ? 'Failed to send verification code. Please try again.'
+            : `Failed to send OTP: ${error.message}`;
+
         res.status(500).json({
             success: false,
-            error: 'Failed to send verification code. Please try again.'
+            error: errorMessage,
+            debug: process.env.NODE_ENV !== 'production' ? error.message : undefined
         });
     }
 });
