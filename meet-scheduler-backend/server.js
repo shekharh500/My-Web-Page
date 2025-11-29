@@ -5,7 +5,6 @@ const { google } = require('googleapis');
 const { v4: uuidv4 } = require('uuid');
 const fs = require('fs');
 const path = require('path');
-const nodemailer = require('nodemailer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -47,14 +46,41 @@ const DEFAULT_WORKING_HOURS = {
 const otpStore = new Map();
 const OTP_EXPIRY_MINUTES = 10;
 
-// Email transporter configuration
-const emailTransporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-        user: process.env.SMTP_EMAIL,
-        pass: process.env.SMTP_PASSWORD  // Use App Password for Gmail
+// Send email using Gmail API (uses existing OAuth credentials)
+async function sendEmailViaGmailAPI(to, subject, htmlBody) {
+    const oauth2Client = await getCalendarClient();
+    if (!oauth2Client) {
+        throw new Error('Gmail API not authenticated');
     }
-});
+
+    const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
+
+    // Create email in RFC 2822 format
+    const emailLines = [
+        `To: ${to}`,
+        `From: "${OWNER_NAME}" <${OWNER_EMAIL}>`,
+        `Subject: ${subject}`,
+        'MIME-Version: 1.0',
+        'Content-Type: text/html; charset=utf-8',
+        '',
+        htmlBody
+    ];
+    const email = emailLines.join('\r\n');
+
+    // Encode to base64url
+    const encodedEmail = Buffer.from(email)
+        .toString('base64')
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+
+    await gmail.users.messages.send({
+        userId: 'me',
+        requestBody: {
+            raw: encodedEmail
+        }
+    });
+}
 
 // Generate 6-digit OTP
 function generateOTP() {
@@ -261,7 +287,8 @@ app.get('/auth/setup', (req, res) => {
         scope: [
             'https://www.googleapis.com/auth/calendar',
             'https://www.googleapis.com/auth/calendar.events',
-            'https://www.googleapis.com/auth/calendar.settings.readonly'
+            'https://www.googleapis.com/auth/calendar.settings.readonly',
+            'https://www.googleapis.com/auth/gmail.send'
         ]
     });
 
@@ -658,23 +685,24 @@ app.post('/api/send-otp', async (req, res) => {
             firstRequestTime: isRateLimitExpired ? Date.now() : firstRequestTime
         });
 
-        // Send OTP email
-        await emailTransporter.sendMail({
-            from: `"AQBEE Innovations" <${process.env.SMTP_EMAIL}>`,
-            to: normalizedEmail,
-            subject: 'Your Meeting Booking Verification Code',
-            html: `
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                    <h2 style="color: #333;">Email Verification</h2>
-                    <p>Your verification code for booking a meeting with AQBEE Innovations is:</p>
-                    <div style="background-color: #f5f5f5; padding: 20px; text-align: center; margin: 20px 0;">
-                        <span style="font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #007bff;">${otp}</span>
-                    </div>
-                    <p>This code will expire in ${OTP_EXPIRY_MINUTES} minutes.</p>
-                    <p style="color: #666; font-size: 12px;">If you didn't request this code, please ignore this email.</p>
+        // Send OTP email via Gmail API
+        const emailHtml = `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                <h2 style="color: #333;">Email Verification</h2>
+                <p>Your verification code for booking a meeting with AQBEE Innovations is:</p>
+                <div style="background-color: #f5f5f5; padding: 20px; text-align: center; margin: 20px 0;">
+                    <span style="font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #007bff;">${otp}</span>
                 </div>
-            `
-        });
+                <p>This code will expire in ${OTP_EXPIRY_MINUTES} minutes.</p>
+                <p style="color: #666; font-size: 12px;">If you didn't request this code, please ignore this email.</p>
+            </div>
+        `;
+
+        await sendEmailViaGmailAPI(
+            normalizedEmail,
+            'Your Meeting Booking Verification Code',
+            emailHtml
+        );
 
         res.json({
             success: true,
