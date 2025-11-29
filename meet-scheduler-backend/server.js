@@ -5,8 +5,6 @@ const { google } = require('googleapis');
 const { v4: uuidv4 } = require('uuid');
 const fs = require('fs');
 const path = require('path');
-const https = require('https');
-
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -14,16 +12,6 @@ const PORT = process.env.PORT || 3000;
 // File to store owner's tokens (persisted)
 const TOKENS_FILE = path.join(__dirname, 'owner-tokens.json');
 const BOOKINGS_FILE = path.join(__dirname, 'bookings.json');
-const VERIFICATIONS_FILE = path.join(__dirname, 'verifications.json');
-
-// Personal email domains to block
-const PERSONAL_EMAIL_DOMAINS = [
-    'gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'aol.com',
-    'icloud.com', 'mail.com', 'protonmail.com', 'zoho.com', 'yandex.com',
-    'gmx.com', 'live.com', 'msn.com', 'me.com', 'inbox.com',
-    'rediffmail.com', 'fastmail.com', 'tutanota.com', 'mailinator.com',
-    'guerrillamail.com', 'tempmail.com', 'throwaway.email', '10minutemail.com'
-];
 
 // Configuration
 const CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
@@ -33,9 +21,30 @@ const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5500/meet-sch
 const OWNER_EMAIL = process.env.OWNER_EMAIL || 'himanshu@aqbee.com';
 const OWNER_NAME = process.env.OWNER_NAME || 'Himanshu Shekhar';
 
-// CORS configuration - allow public access
+// Scheduling window configuration (matching your Google Calendar Appointment Schedule)
+const SCHEDULING_CONFIG = {
+    maxDaysInAdvance: 15,      // Maximum 15 days in advance
+    minHoursNotice: 4,         // Minimum 4 hours before appointment
+    meetingDuration: 45,       // 45 minutes per meeting
+    slotInterval: 45,          // Generate slots every 45 minutes
+    timezone: 'Asia/Kolkata'   // IST timezone
+};
+
+// Working hours configuration (IST)
+// This will be used as fallback if calendar settings can't be fetched
+const DEFAULT_WORKING_HOURS = {
+    0: { start: '14:00', end: '23:00' },  // Sunday: 2 PM - 11 PM
+    1: { start: '16:15', end: '23:00' },  // Monday: 4:15 PM - 11 PM
+    2: { start: '16:15', end: '23:00' },  // Tuesday
+    3: { start: '16:15', end: '23:00' },  // Wednesday
+    4: { start: '16:15', end: '23:00' },  // Thursday
+    5: { start: '16:15', end: '23:00' },  // Friday
+    6: { start: '16:15', end: '23:00' }   // Saturday
+};
+
+// CORS configuration
 app.use(cors({
-    origin: true, // Allow all origins since this is a public booking page
+    origin: true,
     credentials: true
 }));
 
@@ -93,83 +102,65 @@ function saveBooking(booking) {
     }
 }
 
-// Check for duplicate booking
-function hasDuplicateBooking(email) {
-    const bookings = loadBookings();
-    const oneWeekAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
-
-    // Clean old bookings
-    const recentBookings = bookings.filter(b => b.timestamp > oneWeekAgo);
-    if (recentBookings.length !== bookings.length) {
-        fs.writeFileSync(BOOKINGS_FILE, JSON.stringify(recentBookings, null, 2));
-    }
-
-    return recentBookings.some(b => b.email.toLowerCase() === email.toLowerCase());
-}
-
-// Check rate limiting (max 3 attempts per hour per email)
-function isRateLimited(email) {
-    const bookings = loadBookings();
-    const oneHourAgo = Date.now() - (60 * 60 * 1000);
-
-    const recentAttempts = bookings.filter(b =>
-        b.email.toLowerCase() === email.toLowerCase() && b.timestamp > oneHourAgo
-    );
-
-    return recentAttempts.length >= 3;
-}
-
-// Load verifications from file
-function loadVerifications() {
-    try {
-        if (fs.existsSync(VERIFICATIONS_FILE)) {
-            const data = fs.readFileSync(VERIFICATIONS_FILE, 'utf8');
-            return JSON.parse(data);
-        }
-    } catch (error) {
-        console.error('Error loading verifications:', error);
-    }
-    return {};
-}
-
-// Save verification
-function saveVerification(email, code) {
-    try {
-        const verifications = loadVerifications();
-        verifications[email.toLowerCase()] = {
-            code,
-            timestamp: Date.now(),
-            attempts: 0
-        };
-        fs.writeFileSync(VERIFICATIONS_FILE, JSON.stringify(verifications, null, 2));
-    } catch (error) {
-        console.error('Error saving verification:', error);
-    }
-}
-
-// Validate email domain (must be business email)
-function isValidBusinessEmail(email) {
-    const domain = email.split('@')[1]?.toLowerCase();
-    if (!domain) return false;
-
-    // Check against personal email domains
-    if (PERSONAL_EMAIL_DOMAINS.includes(domain)) {
-        return false;
-    }
-
-    // Check for disposable email patterns
-    const disposablePatterns = [/temp/i, /disposable/i, /throw/i, /fake/i, /trash/i];
-    if (disposablePatterns.some(pattern => pattern.test(domain))) {
-        return false;
-    }
-
-    return true;
-}
-
 // Check if owner is authenticated
 function isOwnerAuthenticated() {
     const tokens = loadOwnerTokens();
     return tokens && tokens.access_token;
+}
+
+// Get authenticated calendar client
+async function getCalendarClient() {
+    const tokens = loadOwnerTokens();
+    if (!tokens) return null;
+
+    const oauth2Client = createOAuth2Client();
+    oauth2Client.setCredentials(tokens);
+
+    // Refresh token if needed
+    if (tokens.expiry_date && Date.now() >= tokens.expiry_date - 60000) {
+        try {
+            const { credentials } = await oauth2Client.refreshAccessToken();
+            saveOwnerTokens(credentials);
+            oauth2Client.setCredentials(credentials);
+        } catch (error) {
+            console.error('Token refresh error:', error);
+            return null;
+        }
+    }
+
+    return google.calendar({ version: 'v3', auth: oauth2Client });
+}
+
+// Convert time string to minutes from midnight
+function timeToMinutes(timeStr) {
+    const [hours, minutes] = timeStr.split(':').map(Number);
+    return hours * 60 + minutes;
+}
+
+// Convert IST time to UTC Date
+function istToUTC(year, month, day, hours, minutes) {
+    // IST is UTC+5:30
+    let utcHours = hours - 5;
+    let utcMinutes = minutes - 30;
+    let utcDay = day;
+
+    if (utcMinutes < 0) {
+        utcMinutes += 60;
+        utcHours -= 1;
+    }
+    if (utcHours < 0) {
+        utcHours += 24;
+        utcDay -= 1;
+    }
+
+    return new Date(Date.UTC(year, month - 1, utcDay, utcHours, utcMinutes, 0, 0));
+}
+
+// Format time for display (IST)
+function formatTimeDisplay(hours, minutes) {
+    const displayHour = hours > 12 ? hours - 12 : (hours === 0 ? 12 : hours);
+    const period = hours >= 12 ? 'PM' : 'AM';
+    return `${displayHour}:${minutes.toString().padStart(2, '0')} ${period}`;
 }
 
 // Health check
@@ -177,17 +168,18 @@ app.get('/', (req, res) => {
     const authenticated = isOwnerAuthenticated();
     res.json({
         status: 'ok',
-        service: 'AQBEE Meet Scheduler API',
+        service: 'Meeting Scheduler API',
         ownerConnected: authenticated,
         setupUrl: authenticated ? null : '/auth/setup',
-        endpoints: {
-            book: 'POST /api/book',
-            status: 'GET /api/status'
+        config: {
+            maxDaysInAdvance: SCHEDULING_CONFIG.maxDaysInAdvance,
+            minHoursNotice: SCHEDULING_CONFIG.minHoursNotice,
+            meetingDuration: SCHEDULING_CONFIG.meetingDuration
         }
     });
 });
 
-// Owner setup - One time Google OAuth to connect YOUR calendar
+// Owner setup - One time Google OAuth
 app.get('/auth/setup', (req, res) => {
     if (isOwnerAuthenticated()) {
         return res.send(`
@@ -207,14 +199,15 @@ app.get('/auth/setup', (req, res) => {
         prompt: 'consent',
         scope: [
             'https://www.googleapis.com/auth/calendar',
-            'https://www.googleapis.com/auth/calendar.events'
+            'https://www.googleapis.com/auth/calendar.events',
+            'https://www.googleapis.com/auth/calendar.settings.readonly'
         ]
     });
 
     res.redirect(authUrl);
 });
 
-// OAuth callback for owner setup
+// OAuth callback
 app.get('/auth/callback', async (req, res) => {
     const { code, error } = req.query;
 
@@ -229,8 +222,6 @@ app.get('/auth/callback', async (req, res) => {
     try {
         const oauth2Client = createOAuth2Client();
         const { tokens } = await oauth2Client.getToken(code);
-
-        // Save tokens for the owner
         saveOwnerTokens(tokens);
 
         res.send(`
@@ -238,19 +229,17 @@ app.get('/auth/callback', async (req, res) => {
                 <body style="font-family: sans-serif; padding: 40px; text-align: center;">
                     <h1 style="color: green;">Success!</h1>
                     <p>Your Google Calendar is now connected.</p>
-                    <p>Clients can now book meetings with you at:</p>
                     <p><a href="${FRONTEND_URL}">${FRONTEND_URL}</a></p>
-                    <p><a href="/">Back to API</a></p>
                 </body>
             </html>
         `);
     } catch (error) {
         console.error('Token exchange error:', error);
-        res.send(`<html><body><h1>Error exchanging token</h1><p>${error.message}</p></body></html>`);
+        res.send(`<html><body><h1>Error</h1><p>${error.message}</p></body></html>`);
     }
 });
 
-// Disconnect owner's calendar
+// Disconnect calendar
 app.get('/auth/disconnect', (req, res) => {
     try {
         if (fs.existsSync(TOKENS_FILE)) {
@@ -260,7 +249,6 @@ app.get('/auth/disconnect', (req, res) => {
             <html>
                 <body style="font-family: sans-serif; padding: 40px; text-align: center;">
                     <h1>Disconnected</h1>
-                    <p>Your Google Calendar has been disconnected.</p>
                     <p><a href="/auth/setup">Reconnect</a></p>
                 </body>
             </html>
@@ -270,22 +258,80 @@ app.get('/auth/disconnect', (req, res) => {
     }
 });
 
-// API Status - Check if booking is available
+// API Status
 app.get('/api/status', (req, res) => {
     res.json({
         available: isOwnerAuthenticated(),
-        owner: OWNER_NAME
+        owner: OWNER_NAME,
+        config: SCHEDULING_CONFIG
     });
 });
 
-// Your Google Calendar Appointment Schedule ID (from the URL)
-const APPOINTMENT_SCHEDULE_ID = process.env.APPOINTMENT_SCHEDULE_ID || 'AcZssZ1DPZavXtmakwel9lA6tLOuTn6ObIcQXX-hPraC6-jbb8NQhSPe4ONNcGIOGMxsfieaBumWcm8N';
+// Get scheduling configuration
+app.get('/api/config', (req, res) => {
+    res.json({
+        success: true,
+        config: {
+            maxDaysInAdvance: SCHEDULING_CONFIG.maxDaysInAdvance,
+            minHoursNotice: SCHEDULING_CONFIG.minHoursNotice,
+            meetingDuration: SCHEDULING_CONFIG.meetingDuration,
+            timezone: SCHEDULING_CONFIG.timezone
+        }
+    });
+});
 
-// Meeting duration (45 minutes based on your appointment schedule)
-const MEETING_DURATION = 45;
+// Get available dates for a month
+app.get('/api/available-dates', async (req, res) => {
+    const calendar = await getCalendarClient();
+    if (!calendar) {
+        return res.status(503).json({
+            success: false,
+            error: 'Calendar not connected'
+        });
+    }
+
+    const { month, year } = req.query;
+
+    if (!month || !year) {
+        return res.status(400).json({
+            success: false,
+            error: 'Month and year parameters required'
+        });
+    }
+
+    const monthNum = parseInt(month);
+    const yearNum = parseInt(year);
+    const daysInMonth = new Date(yearNum, monthNum, 0).getDate();
+
+    const now = new Date();
+    const minBookingTime = new Date(now.getTime() + SCHEDULING_CONFIG.minHoursNotice * 60 * 60 * 1000);
+    const maxBookingDate = new Date(now.getTime() + SCHEDULING_CONFIG.maxDaysInAdvance * 24 * 60 * 60 * 1000);
+
+    const availableDates = [];
+
+    for (let day = 1; day <= daysInMonth; day++) {
+        const checkDate = new Date(yearNum, monthNum - 1, day);
+        checkDate.setHours(23, 59, 59, 999); // End of day
+
+        // Check if date is within booking window
+        if (checkDate >= minBookingTime && checkDate <= maxBookingDate) {
+            const dateStr = `${yearNum}-${String(monthNum).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            availableDates.push(dateStr);
+        }
+    }
+
+    res.json({
+        success: true,
+        month: monthNum,
+        year: yearNum,
+        duration: SCHEDULING_CONFIG.meetingDuration,
+        maxDaysInAdvance: SCHEDULING_CONFIG.maxDaysInAdvance,
+        minHoursNotice: SCHEDULING_CONFIG.minHoursNotice,
+        availableDates
+    });
+});
 
 // Get available time slots for a specific date
-// Uses Google Calendar API to check busy times and generates available slots
 app.get('/api/availability', async (req, res) => {
     const { date } = req.query;
 
@@ -296,91 +342,80 @@ app.get('/api/availability', async (req, res) => {
         });
     }
 
+    const calendar = await getCalendarClient();
+    if (!calendar) {
+        return res.status(503).json({
+            success: false,
+            error: 'Calendar not connected'
+        });
+    }
+
     try {
         const [year, month, day] = date.split('-').map(Number);
         const now = new Date();
-        const duration = MEETING_DURATION;
+        const duration = SCHEDULING_CONFIG.meetingDuration;
 
-        let availableSlots = [];
+        // Check if date is within booking window
+        const requestedDate = new Date(year, month - 1, day);
+        const minBookingTime = new Date(now.getTime() + SCHEDULING_CONFIG.minHoursNotice * 60 * 60 * 1000);
+        const maxBookingDate = new Date(now.getTime() + SCHEDULING_CONFIG.maxDaysInAdvance * 24 * 60 * 60 * 1000);
 
-        const tokens = loadOwnerTokens();
-        if (!tokens) {
-            return res.status(503).json({
-                success: false,
-                error: 'Calendar not connected'
+        if (requestedDate > maxBookingDate) {
+            return res.json({
+                success: true,
+                date,
+                duration,
+                availableSlots: [],
+                message: `Bookings are only available up to ${SCHEDULING_CONFIG.maxDaysInAdvance} days in advance`
             });
         }
 
-        const oauth2Client = createOAuth2Client();
-        oauth2Client.setCredentials(tokens);
+        // Get working hours for this day of week
+        const dayOfWeek = new Date(year, month - 1, day).getDay();
+        const workingHours = DEFAULT_WORKING_HOURS[dayOfWeek];
 
-        // Refresh token if needed
-        if (tokens.expiry_date && Date.now() >= tokens.expiry_date - 60000) {
-            const { credentials } = await oauth2Client.refreshAccessToken();
-            saveOwnerTokens(credentials);
-            oauth2Client.setCredentials(credentials);
+        if (!workingHours) {
+            return res.json({
+                success: true,
+                date,
+                duration,
+                availableSlots: [],
+                message: 'No availability on this day'
+            });
         }
 
-        const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
+        // Create time range for the day (in UTC)
+        const dayStartUTC = istToUTC(year, month, day, 0, 0);
+        const dayEndUTC = istToUTC(year, month, day, 23, 59);
 
-        // Get busy times for this day (IST timezone)
-        // IST is UTC+5:30, so 00:00 IST = previous day 18:30 UTC
-        const dayStartUTC = new Date(Date.UTC(year, month - 1, day - 1, 18, 30, 0, 0));
-        const dayEndUTC = new Date(Date.UTC(year, month - 1, day, 18, 29, 59, 999));
-
+        // Get busy times from Google Calendar
         const freeBusyResponse = await calendar.freebusy.query({
             requestBody: {
                 timeMin: dayStartUTC.toISOString(),
                 timeMax: dayEndUTC.toISOString(),
-                timeZone: 'Asia/Kolkata',
+                timeZone: SCHEDULING_CONFIG.timezone,
                 items: [{ id: 'primary' }]
             }
         });
 
         const busyPeriods = freeBusyResponse.data.calendars.primary.busy || [];
 
-        // Weekly schedule configuration (IST times)
-        // Based on your Google Calendar Appointment Schedule:
-        // Sunday: 2:00 PM - 11:00 PM
-        // Mon-Sat: 4:15 PM - 11:00 PM
-        const dayOfWeek = new Date(year, month - 1, day).getDay();
-        const weeklySchedule = {
-            0: { startHour: 14, startMinute: 0, endHour: 23, endMinute: 0 },    // Sunday
-            1: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 },   // Monday
-            2: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 },   // Tuesday
-            3: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 },   // Wednesday
-            4: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 },   // Thursday
-            5: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 },   // Friday
-            6: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 }    // Saturday
-        };
+        // Generate available slots
+        const availableSlots = [];
+        const startMinutes = timeToMinutes(workingHours.start);
+        const endMinutes = timeToMinutes(workingHours.end);
 
-        const todaySchedule = weeklySchedule[dayOfWeek];
-        let currentMinutes = todaySchedule.startHour * 60 + todaySchedule.startMinute;
-        const endMinutes = todaySchedule.endHour * 60 + todaySchedule.endMinute;
+        let currentMinutes = startMinutes;
 
-        while (currentMinutes <= endMinutes) {
+        while (currentMinutes + duration <= endMinutes + duration) {
             const slotHour = Math.floor(currentMinutes / 60);
             const slotMinute = currentMinutes % 60;
 
-            // Convert IST to UTC (IST = UTC + 5:30)
-            let utcHour = slotHour - 5;
-            let utcMinute = slotMinute - 30;
-            let utcDay = day;
-
-            if (utcMinute < 0) {
-                utcMinute += 60;
-                utcHour -= 1;
-            }
-            if (utcHour < 0) {
-                utcHour += 24;
-                utcDay -= 1;
-            }
-
-            const slotStartUTC = new Date(Date.UTC(year, month - 1, utcDay, utcHour, utcMinute, 0, 0));
+            const slotStartUTC = istToUTC(year, month, day, slotHour, slotMinute);
             const slotEndUTC = new Date(slotStartUTC.getTime() + duration * 60 * 1000);
 
-            // Skip past slots (need at least 1 hour notice)
-            if (slotStartUTC.getTime() > now.getTime() + 60 * 60 * 1000) {
+            // Check minimum notice requirement
+            if (slotStartUTC.getTime() > minBookingTime.getTime()) {
                 // Check if slot overlaps with any busy period
                 const isBusy = busyPeriods.some(busy => {
                     const busyStart = new Date(busy.start);
@@ -389,26 +424,22 @@ app.get('/api/availability', async (req, res) => {
                 });
 
                 if (!isBusy) {
-                    // Format display time in IST
-                    const displayHour = slotHour > 12 ? slotHour - 12 : (slotHour === 0 ? 12 : slotHour);
-                    const period = slotHour >= 12 ? 'PM' : 'AM';
-
                     availableSlots.push({
                         start: slotStartUTC.toISOString(),
                         end: slotEndUTC.toISOString(),
-                        display: `${displayHour}:${slotMinute.toString().padStart(2, '0')} ${period}`
+                        display: formatTimeDisplay(slotHour, slotMinute)
                     });
                 }
             }
 
-            // Move to next slot (45 minutes)
-            currentMinutes += duration;
+            currentMinutes += SCHEDULING_CONFIG.slotInterval;
         }
 
         res.json({
             success: true,
             date,
             duration,
+            minHoursNotice: SCHEDULING_CONFIG.minHoursNotice,
             availableSlots
         });
 
@@ -430,203 +461,89 @@ app.get('/api/availability', async (req, res) => {
     }
 });
 
-// Get available dates for a month
-app.get('/api/available-dates', async (req, res) => {
-    const tokens = loadOwnerTokens();
-    if (!tokens) {
+// Check if a specific slot is still available (double-check before booking)
+app.post('/api/check-slot', async (req, res) => {
+    const { startTime, endTime } = req.body;
+
+    if (!startTime || !endTime) {
+        return res.status(400).json({
+            success: false,
+            error: 'startTime and endTime required'
+        });
+    }
+
+    const calendar = await getCalendarClient();
+    if (!calendar) {
         return res.status(503).json({
             success: false,
             error: 'Calendar not connected'
         });
     }
 
-    const { month, year } = req.query;
+    try {
+        const slotStart = new Date(startTime);
+        const slotEnd = new Date(endTime);
+        const now = new Date();
 
-    if (!month || !year) {
-        return res.status(400).json({
-            success: false,
-            error: 'Month and year parameters required'
-        });
-    }
-
-    const monthNum = parseInt(month);
-    const yearNum = parseInt(year);
-    const daysInMonth = new Date(yearNum, monthNum, 0).getDate();
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    // Return all future dates in the month (actual availability checked when date is clicked)
-    const availableDates = [];
-
-    for (let day = 1; day <= daysInMonth; day++) {
-        const checkDate = new Date(yearNum, monthNum - 1, day);
-        checkDate.setHours(0, 0, 0, 0);
-
-        // Only include today and future dates
-        if (checkDate >= today) {
-            const dateStr = `${yearNum}-${String(monthNum).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-            availableDates.push(dateStr);
+        // Check minimum notice
+        const minBookingTime = new Date(now.getTime() + SCHEDULING_CONFIG.minHoursNotice * 60 * 60 * 1000);
+        if (slotStart < minBookingTime) {
+            return res.json({
+                success: true,
+                available: false,
+                reason: `Bookings require at least ${SCHEDULING_CONFIG.minHoursNotice} hours notice`
+            });
         }
-    }
 
-    res.json({
-        success: true,
-        month: monthNum,
-        year: yearNum,
-        duration: MEETING_DURATION,
-        availableDates
-    });
-});
+        // Check maximum advance booking
+        const maxBookingDate = new Date(now.getTime() + SCHEDULING_CONFIG.maxDaysInAdvance * 24 * 60 * 60 * 1000);
+        if (slotStart > maxBookingDate) {
+            return res.json({
+                success: true,
+                available: false,
+                reason: `Bookings are only available up to ${SCHEDULING_CONFIG.maxDaysInAdvance} days in advance`
+            });
+        }
 
-// Send verification code
-app.post('/api/send-verification', async (req, res) => {
-    const { email, code } = req.body;
-
-    if (!email || !code) {
-        return res.status(400).json({
-            success: false,
-            error: 'Missing email or code'
+        // Check if slot is free
+        const freeBusyResponse = await calendar.freebusy.query({
+            requestBody: {
+                timeMin: slotStart.toISOString(),
+                timeMax: slotEnd.toISOString(),
+                timeZone: SCHEDULING_CONFIG.timezone,
+                items: [{ id: 'primary' }]
+            }
         });
-    }
 
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-        return res.status(400).json({
-            success: false,
-            error: 'Invalid email address'
-        });
-    }
+        const busyPeriods = freeBusyResponse.data.calendars.primary.busy || [];
+        const isAvailable = busyPeriods.length === 0;
 
-    // Check if it's a business email
-    if (!isValidBusinessEmail(email)) {
-        return res.status(400).json({
-            success: false,
-            error: 'Please use a business email address'
-        });
-    }
-
-    // Store the verification code
-    saveVerification(email, code);
-
-    // In production, you would send an actual email here
-    // For now, we just store the code and let the frontend handle it
-    console.log(`Verification code for ${email}: ${code}`);
-
-    res.json({
-        success: true,
-        message: 'Verification code sent'
-    });
-});
-
-// Verify email code
-app.post('/api/verify-code', (req, res) => {
-    const { email, code } = req.body;
-
-    if (!email || !code) {
-        return res.status(400).json({
-            success: false,
-            error: 'Missing email or code'
-        });
-    }
-
-    const verifications = loadVerifications();
-    const verification = verifications[email.toLowerCase()];
-
-    if (!verification) {
-        return res.status(400).json({
-            success: false,
-            error: 'No verification code found. Please request a new one.'
-        });
-    }
-
-    // Check if code is expired (10 minutes)
-    if (Date.now() - verification.timestamp > 10 * 60 * 1000) {
-        return res.status(400).json({
-            success: false,
-            error: 'Verification code expired. Please request a new one.'
-        });
-    }
-
-    // Check attempts (max 5)
-    if (verification.attempts >= 5) {
-        return res.status(400).json({
-            success: false,
-            error: 'Too many attempts. Please request a new code.'
-        });
-    }
-
-    // Update attempts
-    verification.attempts++;
-    fs.writeFileSync(VERIFICATIONS_FILE, JSON.stringify(verifications, null, 2));
-
-    if (verification.code === code) {
-        // Mark as verified
-        verification.verified = true;
-        fs.writeFileSync(VERIFICATIONS_FILE, JSON.stringify(verifications, null, 2));
-
-        return res.json({
+        res.json({
             success: true,
-            message: 'Email verified successfully'
+            available: isAvailable,
+            reason: isAvailable ? null : 'This time slot has already been booked'
+        });
+
+    } catch (error) {
+        console.error('Slot check error:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to check slot availability'
         });
     }
-
-    return res.status(400).json({
-        success: false,
-        error: 'Invalid verification code'
-    });
 });
 
-// Generate ICS file content
-function generateICS(event) {
-    const formatDate = (date) => {
-        return new Date(date).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-    };
-
-    const escapeText = (text) => {
-        return (text || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
-    };
-
-    const uid = uuidv4();
-    const now = formatDate(new Date());
-
-    let ics = [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'PRODID:-//AQBEE Innovations//Meet Scheduler//EN',
-        'CALSCALE:GREGORIAN',
-        'METHOD:REQUEST',
-        'BEGIN:VEVENT',
-        `UID:${uid}@aqbee.com`,
-        `DTSTAMP:${now}`,
-        `DTSTART:${formatDate(event.startTime)}`,
-        `DTEND:${formatDate(event.endTime)}`,
-        `SUMMARY:${escapeText(event.title)}`,
-        `DESCRIPTION:${escapeText(event.description)}\\n\\nJoin Google Meet: ${event.meetLink}`,
-        `LOCATION:${event.meetLink}`,
-        `ORGANIZER;CN=${OWNER_NAME}:mailto:${OWNER_EMAIL}`,
-        `ATTENDEE;CN=${event.attendeeName};RSVP=TRUE:mailto:${event.attendeeEmail}`,
-        'STATUS:CONFIRMED',
-        'SEQUENCE:0',
-        'END:VEVENT',
-        'END:VCALENDAR'
-    ].join('\r\n');
-
-    return ics;
-}
-
-// Book a meeting (Public endpoint - no auth required for visitors)
+// Book a meeting
 app.post('/api/book', async (req, res) => {
-    // Check if owner has connected their calendar
-    const tokens = loadOwnerTokens();
-    if (!tokens) {
+    const calendar = await getCalendarClient();
+    if (!calendar) {
         return res.status(503).json({
             success: false,
-            error: 'Booking is temporarily unavailable. Please try again later.'
+            error: 'Booking is temporarily unavailable'
         });
     }
 
-    const { name, email, startTime, endTime, description, duration, verified } = req.body;
+    const { name, email, startTime, endTime, description } = req.body;
 
     // Validation
     if (!name || !email || !startTime || !endTime) {
@@ -636,74 +553,66 @@ app.post('/api/book', async (req, res) => {
         });
     }
 
-    // Name validation
     if (name.trim().length < 2) {
         return res.status(400).json({
             success: false,
-            error: 'Please enter a valid name (at least 2 characters)'
+            error: 'Please enter a valid name'
         });
     }
 
-    // Email format validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
         return res.status(400).json({
             success: false,
-            error: 'Invalid email address'
+            error: 'Please enter a valid email address'
         });
-    }
-
-    // Business email validation
-    if (!isValidBusinessEmail(email)) {
-        return res.status(400).json({
-            success: false,
-            error: 'Please use a business email address. Personal emails (Gmail, Yahoo, etc.) are not accepted.'
-        });
-    }
-
-    // Check for duplicate booking
-    if (hasDuplicateBooking(email)) {
-        return res.status(400).json({
-            success: false,
-            error: 'You already have a booking this week. Please check your email for meeting details. (duplicate booking detected)'
-        });
-    }
-
-    // Rate limiting check
-    if (isRateLimited(email)) {
-        return res.status(429).json({
-            success: false,
-            error: 'Too many booking attempts. Please try again later.'
-        });
-    }
-
-    // Verify email was verified (optional but recommended)
-    const verifications = loadVerifications();
-    const verification = verifications[email.toLowerCase()];
-    if (!verification || !verification.verified) {
-        console.log(`Warning: Booking attempt with unverified email: ${email}`);
-        // We'll still allow it but log it - the frontend should have verified
     }
 
     try {
-        const oauth2Client = createOAuth2Client();
-        oauth2Client.setCredentials(tokens);
+        const slotStart = new Date(startTime);
+        const slotEnd = new Date(endTime);
+        const now = new Date();
 
-        // Refresh token if needed
-        if (tokens.expiry_date && Date.now() >= tokens.expiry_date - 60000) {
-            console.log('Refreshing access token...');
-            const { credentials } = await oauth2Client.refreshAccessToken();
-            saveOwnerTokens(credentials);
-            oauth2Client.setCredentials(credentials);
+        // Double-check: Verify minimum notice
+        const minBookingTime = new Date(now.getTime() + SCHEDULING_CONFIG.minHoursNotice * 60 * 60 * 1000);
+        if (slotStart < minBookingTime) {
+            return res.status(400).json({
+                success: false,
+                error: `Bookings require at least ${SCHEDULING_CONFIG.minHoursNotice} hours notice`
+            });
         }
 
-        const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
+        // Double-check: Verify max advance booking
+        const maxBookingDate = new Date(now.getTime() + SCHEDULING_CONFIG.maxDaysInAdvance * 24 * 60 * 60 * 1000);
+        if (slotStart > maxBookingDate) {
+            return res.status(400).json({
+                success: false,
+                error: `Bookings are only available up to ${SCHEDULING_CONFIG.maxDaysInAdvance} days in advance`
+            });
+        }
 
-        // Create event title
+        // Double-check: Verify slot is still available
+        const freeBusyResponse = await calendar.freebusy.query({
+            requestBody: {
+                timeMin: slotStart.toISOString(),
+                timeMax: slotEnd.toISOString(),
+                timeZone: SCHEDULING_CONFIG.timezone,
+                items: [{ id: 'primary' }]
+            }
+        });
+
+        const busyPeriods = freeBusyResponse.data.calendars.primary.busy || [];
+        if (busyPeriods.length > 0) {
+            return res.status(409).json({
+                success: false,
+                error: 'Sorry, this time slot was just booked by someone else. Please select a different time.'
+            });
+        }
+
+        // Create the event
         const eventTitle = `Meeting with ${name}`;
-        const eventDescription = `Booked via AQBEE Meet Scheduler\n\nClient: ${name}\nEmail: ${email}\n\n${description || 'No additional notes'}`;
+        const eventDescription = `Consultation Request\n\nClient: ${name}\nEmail: ${email}\n\nTopic: ${description || 'General consultation'}`;
 
-        // Create event with Google Meet
         const event = {
             summary: eventTitle,
             description: eventDescription,
@@ -739,13 +648,13 @@ app.post('/api/book', async (req, res) => {
             calendarId: 'primary',
             resource: event,
             conferenceDataVersion: 1,
-            sendUpdates: 'all' // Send email invite to attendee
+            sendUpdates: 'all'
         });
 
         const createdEvent = response.data;
         const meetLink = createdEvent.hangoutLink || createdEvent.conferenceData?.entryPoints?.[0]?.uri;
 
-        // Generate ICS file for download
+        // Generate ICS file
         const icsContent = generateICS({
             title: eventTitle,
             description: eventDescription,
@@ -756,13 +665,12 @@ app.post('/api/book', async (req, res) => {
             attendeeEmail: email
         });
 
-        // Create base64 data URL for ICS download
         const icsBase64 = Buffer.from(icsContent).toString('base64');
         const icsDownload = `data:text/calendar;base64,${icsBase64}`;
 
         console.log(`Meeting booked: ${name} (${email}) - ${new Date(startTime).toISOString()}`);
 
-        // Save booking to prevent duplicates
+        // Save booking record
         saveBooking({
             email: email.toLowerCase(),
             name,
@@ -782,42 +690,68 @@ app.post('/api/book', async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Calendar API error:', error);
+        console.error('Booking error:', error);
 
-        // Handle specific errors
         if (error.code === 401 || error.message?.includes('invalid_grant')) {
-            // Token expired or revoked - need to reconnect
-            try {
-                fs.unlinkSync(TOKENS_FILE);
-            } catch (e) {}
-
+            try { fs.unlinkSync(TOKENS_FILE); } catch (e) {}
             return res.status(503).json({
                 success: false,
-                error: 'Calendar connection expired. Please contact the administrator.'
+                error: 'Calendar connection expired'
             });
         }
 
         res.status(500).json({
             success: false,
-            error: 'Failed to create meeting. Please try again or contact support.'
+            error: 'Failed to create meeting. Please try again.'
         });
     }
 });
 
+// Generate ICS file content
+function generateICS(event) {
+    const formatDate = (date) => {
+        return new Date(date).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    };
+
+    const escapeText = (text) => {
+        return (text || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+    };
+
+    const uid = uuidv4();
+    const now = formatDate(new Date());
+
+    return [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Meeting Scheduler//EN',
+        'CALSCALE:GREGORIAN',
+        'METHOD:REQUEST',
+        'BEGIN:VEVENT',
+        `UID:${uid}@scheduler`,
+        `DTSTAMP:${now}`,
+        `DTSTART:${formatDate(event.startTime)}`,
+        `DTEND:${formatDate(event.endTime)}`,
+        `SUMMARY:${escapeText(event.title)}`,
+        `DESCRIPTION:${escapeText(event.description)}\\n\\nJoin: ${event.meetLink}`,
+        `LOCATION:${event.meetLink}`,
+        `ORGANIZER;CN=${OWNER_NAME}:mailto:${OWNER_EMAIL}`,
+        `ATTENDEE;CN=${event.attendeeName};RSVP=TRUE:mailto:${event.attendeeEmail}`,
+        'STATUS:CONFIRMED',
+        'END:VEVENT',
+        'END:VCALENDAR'
+    ].join('\r\n');
+}
+
 // Start server
 app.listen(PORT, () => {
     console.log(`\n========================================`);
-    console.log(`  AQBEE Meet Scheduler API`);
+    console.log(`  Meeting Scheduler API`);
     console.log(`========================================`);
     console.log(`  Port: ${PORT}`);
-    console.log(`  Owner: ${OWNER_NAME} (${OWNER_EMAIL})`);
-    console.log(`  Frontend: ${FRONTEND_URL}`);
-    console.log(`  Calendar Connected: ${isOwnerAuthenticated() ? 'Yes' : 'No'}`);
-    console.log(`========================================`);
-
-    if (!isOwnerAuthenticated()) {
-        console.log(`\n  Setup required! Visit:`);
-        console.log(`  http://localhost:${PORT}/auth/setup`);
-        console.log(`========================================\n`);
-    }
+    console.log(`  Owner: ${OWNER_NAME}`);
+    console.log(`  Duration: ${SCHEDULING_CONFIG.meetingDuration} minutes`);
+    console.log(`  Max advance: ${SCHEDULING_CONFIG.maxDaysInAdvance} days`);
+    console.log(`  Min notice: ${SCHEDULING_CONFIG.minHoursNotice} hours`);
+    console.log(`  Connected: ${isOwnerAuthenticated() ? 'Yes' : 'No'}`);
+    console.log(`========================================\n`);
 });

@@ -107,14 +107,26 @@
             margin: 0 auto;
             padding: 40px 24px;
             display: grid;
-            grid-template-columns: 320px 1fr;
-            gap: 40px;
+            grid-template-columns: 280px 1fr 320px;
+            gap: 24px;
         }
 
-        @media (max-width: 900px) {
+        @media (max-width: 1100px) {
+            .main-container {
+                grid-template-columns: 280px 1fr;
+            }
+            .right-panel {
+                grid-column: span 2;
+            }
+        }
+
+        @media (max-width: 768px) {
             .main-container {
                 grid-template-columns: 1fr;
                 padding: 24px 16px;
+            }
+            .right-panel {
+                grid-column: auto;
             }
         }
 
@@ -354,10 +366,46 @@
             border-radius: 50%;
         }
 
+        /* Right Panel - Time Slots & Form */
+        .right-panel {
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+            overflow: hidden;
+        }
+
+        .right-panel-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-main);
+        }
+
+        .right-panel-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .right-panel-header p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin: 4px 0 0 0;
+        }
+
+        .right-panel-body {
+            padding: 20px;
+        }
+
         /* Time Slots */
         .time-section {
-            border-top: 1px solid var(--border);
-            padding-top: 24px;
+            display: none;
+        }
+
+        .time-section.visible {
+            display: block;
         }
 
         .time-section h4 {
@@ -369,20 +417,20 @@
 
         .time-slots {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            grid-template-columns: 1fr 1fr;
             gap: 8px;
-            max-height: 240px;
+            max-height: 320px;
             overflow-y: auto;
         }
 
         .time-slot {
-            padding: 12px;
+            padding: 12px 8px;
             border: 2px solid var(--border);
             border-radius: 8px;
             background: var(--bg-card);
             cursor: pointer;
             text-align: center;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 500;
             transition: all 0.2s;
         }
@@ -398,9 +446,14 @@
             color: white;
         }
 
+        .time-slot.checking {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
         .no-slots {
             text-align: center;
-            padding: 40px;
+            padding: 40px 20px;
             color: var(--text-secondary);
         }
 
@@ -411,11 +464,28 @@
             color: var(--gray-400);
         }
 
+        .select-date-prompt {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+
+        .select-date-prompt i {
+            font-size: 48px;
+            margin-bottom: 16px;
+            display: block;
+            color: var(--accent);
+            opacity: 0.5;
+        }
+
+        .select-date-prompt p {
+            font-size: 14px;
+            margin: 0;
+        }
+
         /* Form Section */
         .form-section {
             display: none;
-            padding: 24px;
-            border-top: 1px solid var(--border);
         }
 
         .form-section.visible {
@@ -423,9 +493,31 @@
         }
 
         .form-section h4 {
-            font-size: 16px;
+            font-size: 15px;
             font-weight: 600;
-            margin-bottom: 20px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-section h4 i {
+            color: var(--accent);
+        }
+
+        .back-to-times {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--accent);
+            font-size: 13px;
+            cursor: pointer;
+            margin-bottom: 16px;
+            padding: 6px 0;
+        }
+
+        .back-to-times:hover {
+            text-decoration: underline;
         }
 
         .form-group {
@@ -628,7 +720,7 @@
         .result-message {
             padding: 24px;
             border-radius: 12px;
-            margin: 24px;
+            margin: 20px;
             display: none;
         }
 
@@ -709,6 +801,17 @@
 
         .result-links .btn-calendar:hover {
             background: var(--gray-600);
+        }
+
+        .result-links .btn-new-booking {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .result-links .btn-new-booking:hover {
+            background: var(--bg-main);
+            color: var(--text-primary);
         }
 
         /* Footer */
@@ -819,7 +922,7 @@
         <!-- Calendar Section -->
         <main class="calendar-section">
             <div class="calendar-header">
-                <h3>Select Date & Time</h3>
+                <h3>Select Date</h3>
                 <div class="calendar-nav">
                     <button id="prevMonth"><i class="bi bi-chevron-left"></i></button>
                     <span id="currentMonth">Loading...</span>
@@ -832,62 +935,6 @@
                 <div class="calendar-grid" id="calendarGrid">
                     <!-- Days will be generated by JS -->
                 </div>
-
-                <!-- Time Slots -->
-                <div class="time-section" id="timeSection" style="display: none;">
-                    <h4>Available Times for <span id="selectedDateDisplay"></span></h4>
-                    <div class="time-slots" id="timeSlots">
-                        <!-- Time slots will be generated by JS -->
-                    </div>
-                </div>
-
-                <!-- No Date Selected -->
-                <div class="no-slots" id="noDateMessage">
-                    <i class="bi bi-calendar3"></i>
-                    <p>Select a date to view available times</p>
-                </div>
-            </div>
-
-            <!-- Booking Form -->
-            <div class="form-section" id="formSection">
-                <h4>Enter Your Details</h4>
-                <div class="selected-time-display" id="selectedTimeDisplay">
-                    <i class="bi bi-calendar-event"></i>
-                    <span id="bookingDateTime"></span>
-                </div>
-
-                <form id="bookingForm">
-                    <div class="form-group">
-                        <label>Your Name *</label>
-                        <input type="text" id="name" placeholder="John Doe" required minlength="2">
-                        <div class="field-error" id="nameError" style="display: none;"></div>
-                    </div>
-                    <div class="form-group">
-                        <label>Your Business Email *</label>
-                        <input type="email" id="email" placeholder="john@company.com" required>
-                        <div class="field-error" id="emailError" style="display: none;"></div>
-                        <div class="field-hint">Please use your business email for verification</div>
-                    </div>
-
-                    <!-- Email Verification Section -->
-                    <div class="email-verification" id="emailVerification">
-                        <p><i class="bi bi-envelope-check"></i> We've sent a 6-digit verification code to <strong id="verificationEmail"></strong></p>
-                        <div class="verification-input-group">
-                            <input type="text" id="verificationCode" placeholder="000000" maxlength="6" pattern="[0-9]{6}">
-                            <button type="button" id="verifyBtn">Verify</button>
-                        </div>
-                        <span class="resend-link" id="resendLink">Resend code</span>
-                    </div>
-
-                    <div class="form-group">
-                        <label>What would you like to discuss? (Optional)</label>
-                        <textarea id="description" placeholder="Brief description of your project or questions..."></textarea>
-                    </div>
-                    <button type="submit" class="btn-book" id="submitBtn">
-                        <i class="bi bi-check-circle"></i>
-                        Confirm Booking
-                    </button>
-                </form>
             </div>
 
             <!-- Result Message -->
@@ -897,6 +944,80 @@
                 <div class="result-links" id="resultLinks"></div>
             </div>
         </main>
+
+        <!-- Right Panel - Time Slots & Booking Form -->
+        <aside class="right-panel" id="rightPanel">
+            <div class="right-panel-header">
+                <h3 id="rightPanelTitle">Select a Date</h3>
+                <p id="rightPanelSubtitle">Pick a date from the calendar</p>
+            </div>
+            <div class="right-panel-body">
+                <!-- Initial State - Select Date Prompt -->
+                <div class="select-date-prompt" id="selectDatePrompt">
+                    <i class="bi bi-calendar-week"></i>
+                    <p>Select an available date from the calendar to see time slots</p>
+                </div>
+
+                <!-- Time Slots Section -->
+                <div class="time-section" id="timeSection">
+                    <div class="time-slots" id="timeSlots">
+                        <!-- Time slots will be generated by JS -->
+                    </div>
+                </div>
+
+                <!-- Booking Form -->
+                <div class="form-section" id="formSection">
+                    <div class="back-to-times" id="backToTimes">
+                        <i class="bi bi-arrow-left"></i> Change time
+                    </div>
+
+                    <div class="selected-time-display" id="selectedTimeDisplay">
+                        <i class="bi bi-calendar-event"></i>
+                        <span id="bookingDateTime"></span>
+                    </div>
+
+                    <h4><i class="bi bi-person"></i> Your Details</h4>
+
+                    <form id="bookingForm">
+                        <div class="form-group">
+                            <label>Your Name *</label>
+                            <input type="text" id="name" placeholder="John Doe" required minlength="2">
+                            <div class="field-error" id="nameError" style="display: none;"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>Your Email *</label>
+                            <input type="email" id="email" placeholder="john@company.com" required>
+                            <div class="field-error" id="emailError" style="display: none;"></div>
+                        </div>
+
+                        <!-- Email Verification Section -->
+                        <div class="email-verification" id="emailVerification">
+                            <p><i class="bi bi-envelope-check"></i> We've sent a 6-digit code to <strong id="verificationEmail"></strong></p>
+                            <div class="verification-input-group">
+                                <input type="text" id="verificationCode" placeholder="000000" maxlength="6" pattern="[0-9]{6}">
+                                <button type="button" id="verifyBtn">Verify</button>
+                            </div>
+                            <span class="resend-link" id="resendLink">Resend code</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label>What would you like to discuss? *</label>
+                            <textarea id="description" placeholder="Tell us about your project, questions, or topics you'd like to cover..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn-book" id="submitBtn">
+                            <i class="bi bi-check-circle"></i>
+                            Confirm Booking
+                        </button>
+                    </form>
+                </div>
+
+                <!-- No Slots Available -->
+                <div class="no-slots" id="noSlotsMessage" style="display: none;">
+                    <i class="bi bi-emoji-frown"></i>
+                    <p>No available times for this day.<br>Please try another date.</p>
+                </div>
+            </div>
+        </aside>
     </div>
 
     <!-- Footer -->
@@ -907,15 +1028,6 @@
     <script>
         // Configuration
         const API_BASE = 'https://my-web-page-kohl-seven.vercel.app';
-
-        // Personal email domains to block (only allow business emails)
-        const PERSONAL_EMAIL_DOMAINS = [
-            'gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'aol.com',
-            'icloud.com', 'mail.com', 'protonmail.com', 'zoho.com', 'yandex.com',
-            'gmx.com', 'live.com', 'msn.com', 'me.com', 'inbox.com',
-            'rediffmail.com', 'fastmail.com', 'tutanota.com', 'mailinator.com',
-            'guerrillamail.com', 'tempmail.com', 'throwaway.email', '10minutemail.com'
-        ];
 
         // State
         let selectedDate = null;
@@ -935,9 +1047,12 @@
         // DOM Elements
         const calendarGrid = document.getElementById('calendarGrid');
         const currentMonthEl = document.getElementById('currentMonth');
+        const rightPanelTitle = document.getElementById('rightPanelTitle');
+        const rightPanelSubtitle = document.getElementById('rightPanelSubtitle');
+        const selectDatePrompt = document.getElementById('selectDatePrompt');
         const timeSection = document.getElementById('timeSection');
         const timeSlotsEl = document.getElementById('timeSlots');
-        const noDateMessage = document.getElementById('noDateMessage');
+        const noSlotsMessage = document.getElementById('noSlotsMessage');
         const formSection = document.getElementById('formSection');
         const bookingForm = document.getElementById('bookingForm');
         const submitBtn = document.getElementById('submitBtn');
@@ -950,6 +1065,7 @@
         const verificationCodeInput = document.getElementById('verificationCode');
         const verifyBtn = document.getElementById('verifyBtn');
         const resendLink = document.getElementById('resendLink');
+        const backToTimes = document.getElementById('backToTimes');
 
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
@@ -965,22 +1081,45 @@
                 currentMonth.setMonth(currentMonth.getMonth() - 1);
                 selectedDate = null;
                 selectedTime = null;
-                timeSection.style.display = 'none';
-                formSection.classList.remove('visible');
-                fetchAvailableDates(); // Fetch availability for new month
+                resetRightPanel();
+                fetchAvailableDates();
             });
 
             document.getElementById('nextMonth').addEventListener('click', () => {
                 currentMonth.setMonth(currentMonth.getMonth() + 1);
                 selectedDate = null;
                 selectedTime = null;
-                timeSection.style.display = 'none';
+                resetRightPanel();
+                fetchAvailableDates();
+            });
+
+            // Back to times button
+            backToTimes.addEventListener('click', () => {
+                selectedTime = null;
                 formSection.classList.remove('visible');
-                fetchAvailableDates(); // Fetch availability for new month
+                timeSection.classList.add('visible');
+                rightPanelTitle.textContent = formatDateForHeader(selectedDate);
+                rightPanelSubtitle.textContent = 'Select a time';
             });
 
             // Form submission
             bookingForm.addEventListener('submit', handleBooking);
+        }
+
+        // Reset right panel to initial state
+        function resetRightPanel() {
+            selectDatePrompt.style.display = 'block';
+            timeSection.classList.remove('visible');
+            formSection.classList.remove('visible');
+            noSlotsMessage.style.display = 'none';
+            rightPanelTitle.textContent = 'Select a Date';
+            rightPanelSubtitle.textContent = 'Pick a date from the calendar';
+        }
+
+        // Format date for header display
+        function formatDateForHeader(date) {
+            const options = { weekday: 'short', month: 'short', day: 'numeric' };
+            return date.toLocaleDateString('en-US', options);
         }
 
         // Setup Validation
@@ -1055,12 +1194,6 @@
 
             // Extract domain
             const domain = email.split('@')[1];
-
-            // Check for personal email domains
-            if (PERSONAL_EMAIL_DOMAINS.includes(domain)) {
-                showFieldError(emailInput, emailError, 'Please use your business email address. Personal emails (Gmail, Yahoo, etc.) are not accepted.');
-                return false;
-            }
 
             // Check for disposable email patterns
             if (isDisposableEmail(domain)) {
@@ -1352,34 +1485,22 @@
                     fetchTimeSlots(dayEl.dataset.datestr);
                 });
             });
-
-            // Show message if no dates available
-            if (availableDates.length === 0) {
-                noDateMessage.innerHTML = `
-                    <i class="bi bi-calendar-x"></i>
-                    <p>No availability this month.<br>Try navigating to a different month.</p>
-                `;
-                noDateMessage.style.display = 'block';
-            } else {
-                noDateMessage.innerHTML = `
-                    <i class="bi bi-calendar3"></i>
-                    <p>Select an available date to view times</p>
-                `;
-                noDateMessage.style.display = 'block';
-            }
         }
 
         // Fetch time slots for a specific date from API
         async function fetchTimeSlots(dateStr) {
-            noDateMessage.style.display = 'none';
-            timeSection.style.display = 'block';
+            // Update right panel header
+            rightPanelTitle.textContent = formatDateForHeader(selectedDate);
+            rightPanelSubtitle.textContent = 'Loading times...';
 
-            // Format selected date display
-            const options = { weekday: 'long', month: 'long', day: 'numeric' };
-            document.getElementById('selectedDateDisplay').textContent = selectedDate.toLocaleDateString('en-US', options);
+            // Hide other sections, show time section
+            selectDatePrompt.style.display = 'none';
+            noSlotsMessage.style.display = 'none';
+            formSection.classList.remove('visible');
+            timeSection.classList.add('visible');
 
             // Show loading
-            timeSlotsEl.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--text-secondary);"><div class="spinner" style="margin: 0 auto 12px; border-color: var(--border); border-top-color: var(--accent);"></div>Loading times...</div>';
+            timeSlotsEl.innerHTML = '<div style="text-align: center; padding: 30px; color: var(--text-secondary);"><div class="spinner" style="margin: 0 auto 12px; border-color: var(--border); border-top-color: var(--accent);"></div>Loading available times...</div>';
 
             try {
                 const response = await fetch(`${API_BASE}/api/availability?date=${dateStr}&duration=${selectedDuration}`);
@@ -1387,13 +1508,19 @@
 
                 if (data.success && data.availableSlots && data.availableSlots.length > 0) {
                     availableSlots = data.availableSlots;
+                    rightPanelSubtitle.textContent = `${availableSlots.length} time${availableSlots.length > 1 ? 's' : ''} available`;
                     renderTimeSlotsFromAPI();
                 } else {
-                    timeSlotsEl.innerHTML = '<div class="no-slots"><i class="bi bi-emoji-frown"></i><p>No available times for this day</p></div>';
+                    timeSection.classList.remove('visible');
+                    noSlotsMessage.style.display = 'block';
+                    rightPanelSubtitle.textContent = 'No availability';
                 }
             } catch (error) {
                 console.error('Error fetching time slots:', error);
-                timeSlotsEl.innerHTML = '<div class="no-slots"><i class="bi bi-exclamation-circle"></i><p>Failed to load times. Please try again.</p></div>';
+                timeSection.classList.remove('visible');
+                noSlotsMessage.innerHTML = '<i class="bi bi-exclamation-circle"></i><p>Failed to load times.<br>Please try again.</p>';
+                noSlotsMessage.style.display = 'block';
+                rightPanelSubtitle.textContent = 'Error loading times';
             }
         }
 
@@ -1408,19 +1535,62 @@
 
             // Add click handlers
             timeSlotsEl.querySelectorAll('.time-slot').forEach(slotEl => {
-                slotEl.addEventListener('click', () => {
-                    timeSlotsEl.querySelectorAll('.time-slot').forEach(s => s.classList.remove('selected'));
+                slotEl.addEventListener('click', async () => {
+                    // Visual feedback
+                    timeSlotsEl.querySelectorAll('.time-slot').forEach(s => {
+                        s.classList.remove('selected');
+                        s.classList.remove('checking');
+                    });
                     slotEl.classList.add('selected');
+                    slotEl.classList.add('checking');
 
                     const startTime = new Date(slotEl.dataset.start);
                     selectedTime = {
                         hour: startTime.getHours(),
                         min: startTime.getMinutes(),
                         isoStart: slotEl.dataset.start,
-                        isoEnd: slotEl.dataset.end
+                        isoEnd: slotEl.dataset.end,
+                        display: slotEl.textContent
                     };
 
-                    showBookingForm();
+                    // Double-check slot availability before showing form
+                    rightPanelSubtitle.textContent = 'Checking availability...';
+
+                    try {
+                        const checkResponse = await fetch(`${API_BASE}/api/check-slot`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                startTime: selectedTime.isoStart,
+                                endTime: selectedTime.isoEnd
+                            })
+                        });
+                        const checkData = await checkResponse.json();
+
+                        slotEl.classList.remove('checking');
+
+                        if (checkData.success && checkData.available) {
+                            showBookingForm();
+                        } else {
+                            // Slot no longer available
+                            slotEl.classList.remove('selected');
+                            slotEl.classList.add('disabled');
+                            slotEl.style.opacity = '0.5';
+                            slotEl.style.pointerEvents = 'none';
+                            slotEl.style.textDecoration = 'line-through';
+
+                            rightPanelSubtitle.textContent = 'Slot just taken - try another';
+                            selectedTime = null;
+
+                            // Show brief notification
+                            alert(checkData.reason || 'Sorry, this time slot was just booked. Please select another time.');
+                        }
+                    } catch (error) {
+                        console.error('Slot check error:', error);
+                        slotEl.classList.remove('checking');
+                        // Still show the form - we'll double-check again when booking
+                        showBookingForm();
+                    }
                 });
             });
         }
@@ -1434,13 +1604,22 @@
 
         // Show Booking Form
         function showBookingForm() {
+            // Hide time slots, show form
+            timeSection.classList.remove('visible');
             formSection.classList.add('visible');
             resultMessage.classList.remove('visible');
 
+            // Update header
+            rightPanelTitle.textContent = 'Complete Booking';
+            rightPanelSubtitle.textContent = 'Enter your details below';
+
             // Update display
-            const dateStr = selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-            const timeStr = formatTime(selectedTime.hour, selectedTime.min);
+            const dateStr = selectedDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+            const timeStr = selectedTime.display || formatTime(selectedTime.hour, selectedTime.min);
             document.getElementById('bookingDateTime').textContent = `${dateStr} at ${timeStr} (${selectedDuration} min)`;
+
+            // Focus on name input
+            setTimeout(() => nameInput.focus(), 100);
         }
 
         // Handle Booking
@@ -1453,42 +1632,46 @@
 
             // Validate all fields
             if (!validateName() || !name) {
-                showResult(false, 'Invalid Name', 'Please enter a valid name.');
+                nameInput.focus();
                 return;
             }
 
             if (!email) {
-                showResult(false, 'Missing Email', 'Please enter your email address.');
+                showFieldError(emailInput, emailError, 'Please enter your email address');
+                emailInput.focus();
+                return;
+            }
+
+            if (!validateEmail()) {
+                emailInput.focus();
                 return;
             }
 
             // Check if email is verified
             if (!emailVerified) {
-                showResult(false, 'Email Not Verified', 'Please verify your email address before booking.');
+                showFieldError(emailInput, emailError, 'Please verify your email address first');
+                verificationCodeInput.focus();
                 return;
             }
 
-            // Double-check for duplicates (in case localStorage was cleared)
+            // Check description
+            if (!description) {
+                document.getElementById('description').focus();
+                return;
+            }
+
+            // Double-check for duplicates
             if (hasDuplicateBooking(email)) {
-                showResult(false, 'Duplicate Booking', 'You already have a booking this week. Please check your email for meeting details.');
+                showFieldError(emailInput, emailError, 'You already have a booking this week');
                 return;
             }
 
-            // Use ISO times from API if available, otherwise calculate
-            let startTimeISO, endTimeISO;
-            if (selectedTime.isoStart && selectedTime.isoEnd) {
-                startTimeISO = selectedTime.isoStart;
-                endTimeISO = selectedTime.isoEnd;
-            } else {
-                const startTime = new Date(selectedDate);
-                startTime.setHours(selectedTime.hour, selectedTime.min, 0, 0);
-                const endTime = new Date(startTime);
-                endTime.setMinutes(endTime.getMinutes() + selectedDuration);
-                startTimeISO = startTime.toISOString();
-                endTimeISO = endTime.toISOString();
-            }
+            // Use ISO times from API
+            const startTimeISO = selectedTime.isoStart;
+            const endTimeISO = selectedTime.isoEnd;
 
             setLoading(true);
+            rightPanelSubtitle.textContent = 'Creating your meeting...';
 
             try {
                 const response = await fetch(`${API_BASE}/api/book`, {
@@ -1499,9 +1682,9 @@
                         email,
                         startTime: startTimeISO,
                         endTime: endTimeISO,
-                        description: description || `Consultation with ${name}`,
+                        description: description,
                         duration: selectedDuration,
-                        verified: true  // Flag that email was verified
+                        verified: true
                     })
                 });
 
@@ -1511,6 +1694,11 @@
                     // Store the booking to prevent duplicates
                     storeBooking(email, startTimeISO);
 
+                    // Show success in the main area
+                    formSection.classList.remove('visible');
+                    rightPanelTitle.textContent = 'Booking Confirmed!';
+                    rightPanelSubtitle.textContent = 'Check your email for details';
+
                     showResult(true, 'Meeting Booked!', `A calendar invite has been sent to ${email}`, data);
                     bookingForm.reset();
 
@@ -1519,10 +1707,18 @@
                     verificationCode = null;
                     verificationEmail = null;
                     emailVerificationSection.classList.remove('visible');
+
+                    // Reset selection
+                    selectedDate = null;
+                    selectedTime = null;
+                    calendarGrid.querySelectorAll('.calendar-day').forEach(d => d.classList.remove('selected'));
                 } else {
-                    // Check for duplicate booking error from server
-                    if (data.error && data.error.includes('duplicate')) {
-                        storeBooking(email, startTimeISO); // Store to prevent retry
+                    // Check for slot taken error
+                    if (data.error && data.error.includes('just booked')) {
+                        rightPanelSubtitle.textContent = 'Slot no longer available';
+                        // Go back to time selection
+                        formSection.classList.remove('visible');
+                        fetchTimeSlots(selectedDate.toISOString().split('T')[0]);
                     }
                     showResult(false, 'Booking Failed', data.error || 'Please try again.');
                 }
@@ -1560,10 +1756,20 @@
                 if (data.icsDownload) {
                     linksHtml += `<a href="${data.icsDownload}" download="meeting.ics" class="btn-calendar"><i class="bi bi-calendar-plus"></i> Add to Calendar</a>`;
                 }
+                linksHtml += `<a href="javascript:void(0)" onclick="startNewBooking()" class="btn-new-booking"><i class="bi bi-plus-circle"></i> Book Another</a>`;
                 linksEl.innerHTML = linksHtml;
             } else {
-                linksEl.innerHTML = '';
+                linksEl.innerHTML = `<a href="javascript:void(0)" onclick="startNewBooking()" class="btn-new-booking"><i class="bi bi-arrow-counterclockwise"></i> Try Again</a>`;
             }
+        }
+
+        // Start a new booking
+        function startNewBooking() {
+            resultMessage.classList.remove('visible');
+            selectedDate = null;
+            selectedTime = null;
+            resetRightPanel();
+            fetchAvailableDates();
         }
     </script>
 </body>
