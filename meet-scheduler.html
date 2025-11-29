@@ -1624,17 +1624,8 @@
                 return false;
             }
 
-            // Check for duplicate bookings
-            if (hasDuplicateBooking(email)) {
-                showFieldError(emailInput, emailError, 'You already have a pending booking. Please check your email for the meeting details.');
-                return false;
-            }
-
-            // Check rate limiting
-            if (isRateLimited(email)) {
-                showFieldError(emailInput, emailError, 'Too many booking attempts. Please try again later.');
-                return false;
-            }
+            // Note: Duplicate booking and rate limiting checks are now handled by the backend
+            // The backend has the actual booking records and can properly track duplicates
 
             emailInput.classList.remove('error');
             emailInput.classList.add('valid');
@@ -2033,11 +2024,8 @@
                 return;
             }
 
-            // Double-check for duplicates
-            if (hasDuplicateBooking(email)) {
-                showFieldError(emailInput, emailError, 'You already have a booking this week');
-                return;
-            }
+            // Note: Duplicate check is now handled by the backend API
+            // The backend checks against the actual calendar/database
 
             // Use ISO times from API
             const startTimeISO = selectedTime.isoStart;
