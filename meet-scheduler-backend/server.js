@@ -276,7 +276,11 @@ app.get('/api/status', (req, res) => {
     });
 });
 
-// Get available time slots from Google Calendar
+// Your Google Calendar Appointment Schedule ID (from the URL)
+// Format: AcZssZ1DPZavXtmakwel9lA6tLOuTn6ObIcQXX-hPraC6-jbb8NQhSPe4ONNcGIOGMxsfieaBumWcm8N
+const APPOINTMENT_SCHEDULE_ID = process.env.APPOINTMENT_SCHEDULE_ID || 'AcZssZ1DPZavXtmakwel9lA6tLOuTn6ObIcQXX-hPraC6-jbb8NQhSPe4ONNcGIOGMxsfieaBumWcm8N';
+
+// Get available time slots for a specific date
 app.get('/api/availability', async (req, res) => {
     const tokens = loadOwnerTokens();
     if (!tokens) {
@@ -308,83 +312,79 @@ app.get('/api/availability', async (req, res) => {
 
         const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
 
-        // Set time range for the requested date (in IST - India Standard Time)
-        const requestedDate = new Date(date + 'T00:00:00+05:30');
-        const startOfDay = new Date(requestedDate);
-        startOfDay.setHours(0, 0, 0, 0);
+        // Parse date
+        const [year, month, day] = date.split('-').map(Number);
 
-        const endOfDay = new Date(requestedDate);
-        endOfDay.setHours(23, 59, 59, 999);
+        // Create time range for the day in IST (UTC+5:30)
+        // 00:00 IST = previous day 18:30 UTC
+        const dayStartUTC = new Date(Date.UTC(year, month - 1, day - 1, 18, 30, 0, 0));
+        // 23:59 IST = same day 18:29 UTC
+        const dayEndUTC = new Date(Date.UTC(year, month - 1, day, 18, 29, 59, 999));
 
-        // Get busy times from Google Calendar
+        // Get busy times using freebusy query
         const freeBusyResponse = await calendar.freebusy.query({
             requestBody: {
-                timeMin: startOfDay.toISOString(),
-                timeMax: endOfDay.toISOString(),
+                timeMin: dayStartUTC.toISOString(),
+                timeMax: dayEndUTC.toISOString(),
                 timeZone: 'Asia/Kolkata',
                 items: [{ id: 'primary' }]
             }
         });
 
-        const busySlots = freeBusyResponse.data.calendars.primary.busy || [];
+        const busyPeriods = freeBusyResponse.data.calendars.primary.busy || [];
 
-        // Define working hours (9 AM to 6 PM IST)
-        const workingHoursStart = 9; // 9 AM
-        const workingHoursEnd = 18; // 6 PM
-
-        // Generate all possible slots
-        const durationMinutes = parseInt(duration);
-        const allSlots = [];
+        // Working hours: 9 AM to 6 PM IST
+        const workStart = 9;
+        const workEnd = 18;
+        const slotDuration = parseInt(duration);
         const now = new Date();
 
-        for (let hour = workingHoursStart; hour < workingHoursEnd; hour++) {
+        const availableSlots = [];
+
+        // Generate slots every 30 minutes
+        for (let hour = workStart; hour < workEnd; hour++) {
             for (let minute = 0; minute < 60; minute += 30) {
-                const slotStart = new Date(requestedDate);
-                slotStart.setHours(hour, minute, 0, 0);
+                // Calculate end time
+                const endMinuteTotal = hour * 60 + minute + slotDuration;
+                const endHour = Math.floor(endMinuteTotal / 60);
 
-                const slotEnd = new Date(slotStart);
-                slotEnd.setMinutes(slotEnd.getMinutes() + durationMinutes);
+                // Skip if slot would end after working hours
+                if (endHour > workEnd) continue;
 
-                // Skip if slot ends after working hours
-                if (slotEnd.getHours() > workingHoursEnd ||
-                    (slotEnd.getHours() === workingHoursEnd && slotEnd.getMinutes() > 0)) {
+                // Create slot times in UTC (IST - 5:30)
+                const slotStartUTC = new Date(Date.UTC(year, month - 1, day, hour - 5, minute - 30, 0, 0));
+                const slotEndUTC = new Date(slotStartUTC.getTime() + slotDuration * 60 * 1000);
+
+                // Skip past slots (need at least 1 hour notice)
+                if (slotStartUTC.getTime() <= now.getTime() + 60 * 60 * 1000) {
                     continue;
                 }
 
-                // Skip past slots (with 1 hour buffer)
-                if (slotStart <= new Date(now.getTime() + 60 * 60 * 1000)) {
-                    continue;
-                }
-
-                allSlots.push({
-                    start: slotStart.toISOString(),
-                    end: slotEnd.toISOString(),
-                    display: formatTimeIST(slotStart)
+                // Check if slot overlaps with any busy period
+                const isBusy = busyPeriods.some(busy => {
+                    const busyStart = new Date(busy.start);
+                    const busyEnd = new Date(busy.end);
+                    return slotStartUTC < busyEnd && slotEndUTC > busyStart;
                 });
+
+                if (!isBusy) {
+                    // Format display time
+                    const displayHour = hour > 12 ? hour - 12 : (hour === 0 ? 12 : hour);
+                    const period = hour >= 12 ? 'PM' : 'AM';
+
+                    availableSlots.push({
+                        start: slotStartUTC.toISOString(),
+                        end: slotEndUTC.toISOString(),
+                        display: `${displayHour}:${minute.toString().padStart(2, '0')} ${period}`
+                    });
+                }
             }
         }
-
-        // Filter out busy slots
-        const availableSlots = allSlots.filter(slot => {
-            const slotStart = new Date(slot.start);
-            const slotEnd = new Date(slot.end);
-
-            // Check if slot overlaps with any busy period
-            return !busySlots.some(busy => {
-                const busyStart = new Date(busy.start);
-                const busyEnd = new Date(busy.end);
-
-                // Check for overlap
-                return (slotStart < busyEnd && slotEnd > busyStart);
-            });
-        });
 
         res.json({
             success: true,
             date,
-            availableSlots,
-            totalSlots: allSlots.length,
-            busySlots: busySlots.length
+            availableSlots
         });
 
     } catch (error) {
@@ -405,7 +405,7 @@ app.get('/api/availability', async (req, res) => {
     }
 });
 
-// Get available dates for a month
+// Get available dates for a month (simplified - just returns future dates)
 app.get('/api/available-dates', async (req, res) => {
     const tokens = loadOwnerTokens();
     if (!tokens) {
@@ -415,7 +415,7 @@ app.get('/api/available-dates', async (req, res) => {
         });
     }
 
-    const { month, year, duration = 30 } = req.query;
+    const { month, year } = req.query;
 
     if (!month || !year) {
         return res.status(400).json({
@@ -424,124 +424,33 @@ app.get('/api/available-dates', async (req, res) => {
         });
     }
 
-    try {
-        const oauth2Client = createOAuth2Client();
-        oauth2Client.setCredentials(tokens);
+    const monthNum = parseInt(month);
+    const yearNum = parseInt(year);
+    const daysInMonth = new Date(yearNum, monthNum, 0).getDate();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-        if (tokens.expiry_date && Date.now() >= tokens.expiry_date - 60000) {
-            const { credentials } = await oauth2Client.refreshAccessToken();
-            saveOwnerTokens(credentials);
-            oauth2Client.setCredentials(credentials);
+    // Return all future dates in the month (actual availability checked when date is clicked)
+    const availableDates = [];
+
+    for (let day = 1; day <= daysInMonth; day++) {
+        const checkDate = new Date(yearNum, monthNum - 1, day);
+        checkDate.setHours(0, 0, 0, 0);
+
+        // Only include today and future dates
+        if (checkDate >= today) {
+            const dateStr = `${yearNum}-${String(monthNum).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            availableDates.push(dateStr);
         }
-
-        const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
-
-        // Get start and end of month
-        const startOfMonth = new Date(parseInt(year), parseInt(month) - 1, 1);
-        const endOfMonth = new Date(parseInt(year), parseInt(month), 0, 23, 59, 59);
-
-        // Get all busy times for the month
-        const freeBusyResponse = await calendar.freebusy.query({
-            requestBody: {
-                timeMin: startOfMonth.toISOString(),
-                timeMax: endOfMonth.toISOString(),
-                timeZone: 'Asia/Kolkata',
-                items: [{ id: 'primary' }]
-            }
-        });
-
-        const busySlots = freeBusyResponse.data.calendars.primary.busy || [];
-
-        // Check each day for availability
-        const availableDates = [];
-        const now = new Date();
-        const daysInMonth = endOfMonth.getDate();
-
-        for (let day = 1; day <= daysInMonth; day++) {
-            const checkDate = new Date(parseInt(year), parseInt(month) - 1, day);
-
-            // Skip past days
-            if (checkDate < new Date(now.getFullYear(), now.getMonth(), now.getDate())) {
-                continue;
-            }
-
-            // Skip weekends (optional - remove if you work on weekends)
-            // const dayOfWeek = checkDate.getDay();
-            // if (dayOfWeek === 0 || dayOfWeek === 6) continue;
-
-            // Check if there's at least one available slot
-            const dayStart = new Date(checkDate);
-            dayStart.setHours(9, 0, 0, 0); // 9 AM IST
-
-            const dayEnd = new Date(checkDate);
-            dayEnd.setHours(18, 0, 0, 0); // 6 PM IST
-
-            // Count available slots for this day
-            let hasAvailability = false;
-            const durationMinutes = parseInt(duration);
-
-            for (let hour = 9; hour < 18; hour++) {
-                for (let minute = 0; minute < 60; minute += 30) {
-                    const slotStart = new Date(checkDate);
-                    slotStart.setHours(hour, minute, 0, 0);
-
-                    const slotEnd = new Date(slotStart);
-                    slotEnd.setMinutes(slotEnd.getMinutes() + durationMinutes);
-
-                    // Skip if slot ends after 6 PM
-                    if (slotEnd.getHours() > 18 || (slotEnd.getHours() === 18 && slotEnd.getMinutes() > 0)) {
-                        continue;
-                    }
-
-                    // Skip past slots
-                    if (slotStart <= new Date(now.getTime() + 60 * 60 * 1000)) {
-                        continue;
-                    }
-
-                    // Check if slot is free
-                    const isBusy = busySlots.some(busy => {
-                        const busyStart = new Date(busy.start);
-                        const busyEnd = new Date(busy.end);
-                        return (slotStart < busyEnd && slotEnd > busyStart);
-                    });
-
-                    if (!isBusy) {
-                        hasAvailability = true;
-                        break;
-                    }
-                }
-                if (hasAvailability) break;
-            }
-
-            if (hasAvailability) {
-                availableDates.push(checkDate.toISOString().split('T')[0]);
-            }
-        }
-
-        res.json({
-            success: true,
-            month: parseInt(month),
-            year: parseInt(year),
-            availableDates
-        });
-
-    } catch (error) {
-        console.error('Available dates check error:', error);
-        res.status(500).json({
-            success: false,
-            error: 'Failed to check available dates'
-        });
     }
-});
 
-// Helper function to format time in IST
-function formatTimeIST(date) {
-    const hours = date.getHours();
-    const minutes = date.getMinutes();
-    const period = hours >= 12 ? 'PM' : 'AM';
-    const displayHour = hours > 12 ? hours - 12 : hours === 0 ? 12 : hours;
-    return `${displayHour}:${minutes.toString().padStart(2, '0')} ${period}`;
-}
+    res.json({
+        success: true,
+        month: monthNum,
+        year: yearNum,
+        availableDates
+    });
+});
 
 // Send verification code
 app.post('/api/send-verification', async (req, res) => {
