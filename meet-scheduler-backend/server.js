@@ -327,27 +327,55 @@ app.get('/api/debug/gmail', async (req, res) => {
             return res.json({ error: 'No tokens found', hasEnvVar: !!process.env.GOOGLE_TOKENS });
         }
 
+        // Check token scopes directly
+        const tokenScopes = tokens.scope || '';
+        const hasGmailSend = tokenScopes.includes('gmail.send');
+
         const oauth2Client = await getAuthenticatedClient();
         if (!oauth2Client) {
             return res.json({ error: 'Failed to get authenticated client' });
         }
 
-        // Try to get Gmail profile to test if Gmail API works
+        // Actually try to send a test email to verify permissions
         const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
-        const profile = await gmail.users.getProfile({ userId: 'me' });
+
+        // Create a minimal test message
+        const testEmail = [
+            'To: ' + OWNER_EMAIL,
+            'From: ' + OWNER_EMAIL,
+            'Subject: Test - Gmail API Permission Check',
+            '',
+            'This is a test email to verify Gmail API permissions.'
+        ].join('\r\n');
+
+        const encodedEmail = Buffer.from(testEmail)
+            .toString('base64')
+            .replace(/\+/g, '-')
+            .replace(/\//g, '_')
+            .replace(/=+$/, '');
+
+        // Try sending a test email
+        await gmail.users.messages.send({
+            userId: 'me',
+            requestBody: {
+                raw: encodedEmail
+            }
+        });
 
         res.json({
             success: true,
-            email: profile.data.emailAddress,
-            messagesTotal: profile.data.messagesTotal,
-            scopes: tokens.scope?.split(' ') || [],
-            hasGmailScope: tokens.scope?.includes('gmail.send') || false
+            message: 'Gmail API is working! Test email sent.',
+            scopes: tokenScopes.split(' '),
+            hasGmailSend,
+            tokenExpiry: tokens.expiry_date ? new Date(tokens.expiry_date).toISOString() : 'no expiry',
+            hasRefreshToken: !!tokens.refresh_token
         });
     } catch (error) {
         res.json({
             error: error.message,
             code: error.code,
-            details: error.errors || null
+            details: error.errors || null,
+            hint: error.code === 403 ? 'Token does not have gmail.send scope. Delete GOOGLE_TOKENS env var and re-authenticate at /auth/setup' : null
         });
     }
 });
@@ -374,7 +402,8 @@ app.get('/auth/setup', (req, res) => {
             'https://www.googleapis.com/auth/calendar',
             'https://www.googleapis.com/auth/calendar.events',
             'https://www.googleapis.com/auth/calendar.settings.readonly',
-            'https://www.googleapis.com/auth/gmail.send'
+            'https://www.googleapis.com/auth/gmail.send',
+            'https://www.googleapis.com/auth/gmail.readonly'
         ]
     });
 
