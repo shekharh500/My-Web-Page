@@ -470,6 +470,21 @@
             height: 100%;
             display: flex;
             flex-direction: column;
+            position: relative;
+        }
+
+        .app-badge-demo {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: #dc2626;
+            color: white;
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
 
         .app-card:hover {
@@ -1978,6 +1993,7 @@
                         </div>
                         <div className="col-md-6 col-lg-4">
                             <div className="app-card">
+                                <span className="app-badge-demo">Live Demo</span>
                                 <div className="app-icon">
                                     <i className="bi bi-camera-video"></i>
                                 </div>
