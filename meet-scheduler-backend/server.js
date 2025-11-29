@@ -771,7 +771,15 @@ const BLOCKED_EMAIL_DOMAINS = [
     'trashmail.com', 'dispostable.com', 'maildrop.cc', 'getnada.com'
 ];
 
-// Test/demo emails that bypass duplicate booking check (for testing only)
+// Blocked public/free email domains - only business emails allowed
+const BLOCKED_PUBLIC_DOMAINS = [
+    'gmail.com', 'yahoo.com', 'yahoo.in', 'yahoo.co.in', 'outlook.com', 'hotmail.com',
+    'live.com', 'msn.com', 'aol.com', 'icloud.com', 'me.com', 'mac.com',
+    'protonmail.com', 'proton.me', 'zoho.com', 'mail.com', 'gmx.com', 'gmx.net',
+    'rediffmail.com', 'yandex.com', 'tutanota.com', 'fastmail.com'
+];
+
+// Test/demo emails that bypass all restrictions (for testing only)
 const TEST_EMAILS = ['shekharh500@gmail.com'];
 
 // Send OTP for email verification
@@ -796,12 +804,23 @@ app.post('/api/send-otp', async (req, res) => {
     const normalizedEmail = email.toLowerCase().trim();
     const emailDomain = normalizedEmail.split('@')[1];
 
-    // Block disposable email domains
-    if (BLOCKED_EMAIL_DOMAINS.includes(emailDomain)) {
-        return res.status(400).json({
-            success: false,
-            error: 'Please use a valid business or personal email address. Temporary email services are not allowed.'
-        });
+    // Skip domain checks for test emails
+    if (!TEST_EMAILS.includes(normalizedEmail)) {
+        // Block disposable email domains
+        if (BLOCKED_EMAIL_DOMAINS.includes(emailDomain)) {
+            return res.status(400).json({
+                success: false,
+                error: 'Temporary email services are not allowed. Please use your company email.'
+            });
+        }
+
+        // Block public/free email domains
+        if (BLOCKED_PUBLIC_DOMAINS.includes(emailDomain)) {
+            return res.status(400).json({
+                success: false,
+                error: 'Please use your company email address. Public email domains (Gmail, Yahoo, etc.) are not allowed.'
+            });
+        }
     }
 
     // Check if this email already has a future booking (skip for test emails)
