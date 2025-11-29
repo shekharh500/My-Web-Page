@@ -1128,31 +1128,148 @@
         .only-on-upwork-navbar {
             display: none !important;
         }
-        /* Reviews-only variant (default): show only testimonials + minimal navbar */
-        .variant-reviews-only .hero-section,
-        .variant-reviews-only #expertise,
-        .variant-reviews-only #projects,
-        .variant-reviews-only #certifications,
-        .variant-reviews-only #apps,
-        .variant-reviews-only #tech,
-        .variant-reviews-only #experience,
-        .variant-reviews-only .book-meeting-section,
-        .variant-reviews-only .cta-section,
-        .variant-reviews-only footer {
+        /* Welcome variant (default): show only welcome section */
+        .variant-welcome .hero-section,
+        .variant-welcome #expertise,
+        .variant-welcome #projects,
+        .variant-welcome #certifications,
+        .variant-welcome #apps,
+        .variant-welcome #tech,
+        .variant-welcome #experience,
+        .variant-welcome #testimonials,
+        .variant-welcome .book-meeting-section,
+        .variant-welcome .cta-section,
+        .variant-welcome footer {
             display: none !important;
         }
-        /* Hide nav links in reviews-only, keep brand + theme + resume + hire */
-        .variant-reviews-only .nav-links-full {
+        .variant-welcome .nav-links-full {
             display: none !important;
         }
-        .variant-reviews-only .hide-on-upwork {
+        .variant-welcome .hide-on-upwork {
             display: none !important;
+        }
+        .variant-welcome #welcome-section {
+            display: block !important;
+        }
+        /* Hide welcome section by default */
+        #welcome-section {
+            display: none;
+        }
+
+        /* Welcome Section Styles */
+        .welcome-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            background: var(--bg-main);
+        }
+        .welcome-content {
+            text-align: center;
+            max-width: 700px;
+        }
+        .welcome-greeting {
+            font-size: 1rem;
+            color: var(--gray-600);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 20px;
+        }
+        .welcome-name {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--primary-dark);
+            margin-bottom: 16px;
+            letter-spacing: -2px;
+        }
+        .welcome-title {
+            font-size: 1.3rem;
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+            font-weight: 500;
+        }
+        .welcome-quote {
+            font-size: 1.4rem;
+            font-style: italic;
+            color: var(--text-secondary);
+            line-height: 1.8;
+            margin-bottom: 16px;
+            padding: 0 20px;
+        }
+        .welcome-quote-author {
+            font-size: 0.9rem;
+            color: var(--gray-400);
+        }
+        .welcome-divider {
+            width: 60px;
+            height: 3px;
+            background: var(--primary-dark);
+            margin: 50px auto;
+            border-radius: 2px;
+        }
+        .welcome-cta {
+            margin-top: 50px;
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .welcome-btn {
+            padding: 14px 32px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1rem;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+        .welcome-btn-primary {
+            background: var(--primary-dark);
+            color: var(--bg-main);
+        }
+        .welcome-btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+        .welcome-btn-secondary {
+            background: transparent;
+            border: 2px solid var(--border);
+            color: var(--text-primary);
+        }
+        .welcome-btn-secondary:hover {
+            border-color: var(--primary-dark);
+            color: var(--primary-dark);
+        }
+        [data-theme="dark"] .welcome-btn-primary {
+            color: #18181b;
+        }
+
+        /* Book Meeting Button in Navbar */
+        .btn-book-meeting {
+            background: transparent;
+            border: 2px solid #10b981;
+            color: #10b981 !important;
+            padding: 6px 14px !important;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-book-meeting:hover {
+            background: #10b981;
+            color: white !important;
+        }
+        .btn-book-meeting i {
+            font-size: 0.9rem;
         }
     </style>
 
     <script>
         // Detect variant from URL params
-        // Default: reviews only
+        // Default: welcome page only
         // /?view=MyProfile3p6r9o for full profile with all links
         // /?view=upwork3u6p9w for full profile but hides LinkedIn/GitHub/email
         (function() {
@@ -1166,7 +1283,7 @@
             } else if (isUpwork) {
                 document.documentElement.classList.add("variant-upwork");
             } else {
-                document.documentElement.classList.add("variant-reviews-only");
+                document.documentElement.classList.add("variant-welcome");
             }
         })();
     </script>
@@ -1634,16 +1751,6 @@
                         </button>
                         <div className="collapse navbar-collapse justify-content-end" id="navbarNav">
                             <ul className="navbar-nav align-items-center">
-                                <li className="nav-item nav-links-full">
-                                    <a className="nav-link" href="https://appexchange.salesforce.com/appxConsultingListingDetail?listingId=50955f04-54da-4660-9ad1-a681333571da&legacy=true" target="_blank">
-                                        <i className="bi bi-box-seam me-1"></i>AppExchange
-                                    </a>
-                                </li>
-                                <li className="nav-item hide-on-upwork nav-links-full">
-                                    <a className="nav-link" href="https://github.com/shekharh500" target="_blank">
-                                        <i className="bi bi-github me-1"></i>GitHub
-                                    </a>
-                                </li>
                                 <li className="nav-item nav-links-full"><a className="nav-link" href="#expertise">Expertise</a></li>
                                 <li className="nav-item nav-links-full"><a className="nav-link" href="#projects">Projects</a></li>
                                 <li className="nav-item nav-links-full"><a className="nav-link" href="#certifications">Certifications</a></li>
@@ -1661,6 +1768,11 @@
                                     </a>
                                 </li>
                                 <li className="nav-item ms-2 only-on-upwork-navbar">
+                                    <a className="nav-link btn-book-meeting" href="meet-scheduler.html">
+                                        <i className="bi bi-calendar-check"></i>Book Meeting
+                                    </a>
+                                </li>
+                                <li className="nav-item ms-2 only-on-upwork-navbar">
                                     <a className="nav-link btn-hire" href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank">Hire Me</a>
                                 </li>
                             </ul>
@@ -1669,6 +1781,26 @@
                 </nav>
             );
         };
+
+        const WelcomeSection = () => (
+            <section id="welcome-section">
+                <div className="welcome-container">
+                    <div className="welcome-content">
+                        <p className="welcome-greeting animate-fadeInUp">Welcome</p>
+                        <h1 className="welcome-name animate-fadeInUp delay-1">Himanshu Shekhar</h1>
+                        <p className="welcome-title animate-fadeInUp delay-2">Salesforce Architect & Developer</p>
+
+                        <div className="welcome-divider animate-fadeIn delay-3"></div>
+
+                        <p className="welcome-quote animate-fadeInUp delay-4">
+                            "The best code is no code at all. But when you must write code, make it clean, make it scale, make it last."
+                        </p>
+                        <p className="welcome-quote-author animate-fadeInUp delay-5">— Building solutions that stand the test of time</p>
+
+                    </div>
+                </div>
+            </section>
+        );
 
         const Hero = () => (
             <section className="hero-section">
@@ -2210,6 +2342,7 @@
             return (
                 <>
                     <Navbar />
+                    <WelcomeSection />
                     <Hero />
                     <Expertise />
                     <Projects />
