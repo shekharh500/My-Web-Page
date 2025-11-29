@@ -280,40 +280,121 @@ app.get('/api/status', (req, res) => {
 // Your Google Calendar Appointment Schedule ID (from the URL)
 const APPOINTMENT_SCHEDULE_ID = process.env.APPOINTMENT_SCHEDULE_ID || 'AcZssZ1DPZavXtmakwel9lA6tLOuTn6ObIcQXX-hPraC6-jbb8NQhSPe4ONNcGIOGMxsfieaBumWcm8N';
 
-// Meeting duration in minutes (from your Google Calendar Appointment Schedule)
-const MEETING_DURATION = 45;
-
-// Function to fetch appointment slots from Google Calendar's appointment scheduling page
-async function fetchGoogleAppointmentSlots(date) {
+// Function to fetch available slots from Google Calendar Appointment Schedule
+// This calls Google's internal API that powers the appointment booking page
+async function fetchGoogleAppointmentSlots(scheduleId, startDate, endDate) {
     return new Promise((resolve, reject) => {
-        // Google Calendar appointment schedule API endpoint
-        const url = `https://calendar.google.com/calendar/appointments/schedules/${APPOINTMENT_SCHEDULE_ID}`;
+        // Google Calendar's internal API for fetching appointment slots
+        const url = `https://calendar.google.com/calendar/api/appointments/schedules/${scheduleId}/availability?start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}`;
 
-        https.get(url, {
+        const options = {
+            hostname: 'calendar.google.com',
+            path: `/calendar/api/appointments/schedules/${scheduleId}/availability?start=${encodeURIComponent(startDate)}&end=${encodeURIComponent(endDate)}`,
+            method: 'GET',
             headers: {
-                'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
-                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+                'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                'Accept': 'application/json, text/plain, */*',
+                'Accept-Language': 'en-US,en;q=0.9',
+                'Referer': `https://calendar.google.com/calendar/appointments/schedules/${scheduleId}`,
+                'Origin': 'https://calendar.google.com'
             }
-        }, (response) => {
+        };
+
+        const req = https.request(options, (response) => {
             let data = '';
             response.on('data', chunk => data += chunk);
             response.on('end', () => {
-                resolve(data);
+                try {
+                    // Try to parse as JSON
+                    const parsed = JSON.parse(data);
+                    resolve(parsed);
+                } catch (e) {
+                    // If not JSON, return raw data
+                    resolve({ raw: data, status: response.statusCode });
+                }
             });
-        }).on('error', reject);
+        });
+
+        req.on('error', reject);
+        req.end();
     });
 }
 
-// Get available time slots for a specific date using Google's internal API
-app.get('/api/availability', async (req, res) => {
-    const tokens = loadOwnerTokens();
-    if (!tokens) {
-        return res.status(503).json({
-            success: false,
-            error: 'Calendar not connected'
+// Fetch the appointment schedule page to extract available slots
+async function scrapeGoogleAppointmentPage(scheduleId, dateStr) {
+    return new Promise((resolve, reject) => {
+        // Fetch the booking page which contains slot data
+        const options = {
+            hostname: 'calendar.google.com',
+            path: `/calendar/appointments/schedules/${scheduleId}?date=${dateStr}`,
+            method: 'GET',
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+                'Accept-Language': 'en-US,en;q=0.9'
+            }
+        };
+
+        const req = https.request(options, (response) => {
+            let data = '';
+            response.on('data', chunk => data += chunk);
+            response.on('end', () => {
+                resolve({ html: data, status: response.statusCode });
+            });
         });
+
+        req.on('error', reject);
+        req.end();
+    });
+}
+
+// Parse slots from the Google Calendar appointment page HTML
+function parseAppointmentSlotsFromHTML(html, targetDate) {
+    const slots = [];
+
+    // Google embeds the slot data in a script tag as JSON
+    // Look for patterns like AF_initDataCallback with slot information
+    const dataMatch = html.match(/AF_initDataCallback\(\{[^}]*key:\s*'ds:(\d+)'[^}]*data:\s*(\[[\s\S]*?\])\s*\}\)/g);
+
+    if (dataMatch) {
+        for (const match of dataMatch) {
+            try {
+                const dataArrayMatch = match.match(/data:\s*(\[[\s\S]*?\])\s*\}/);
+                if (dataArrayMatch) {
+                    // Try to extract time slots from the data
+                    const timeMatches = match.match(/\d{1,2}:\d{2}(?:\s*[AP]M)?/gi);
+                    if (timeMatches) {
+                        for (const time of timeMatches) {
+                            if (!slots.includes(time)) {
+                                slots.push(time);
+                            }
+                        }
+                    }
+                }
+            } catch (e) {
+                // Continue parsing other matches
+            }
+        }
     }
 
+    // Also try to find slots in other common patterns
+    const timePattern = /(\d{1,2}):(\d{2})\s*(am|pm)/gi;
+    let timeMatch;
+    while ((timeMatch = timePattern.exec(html)) !== null) {
+        const hour = parseInt(timeMatch[1]);
+        const minute = timeMatch[2];
+        const period = timeMatch[3].toUpperCase();
+        const timeStr = `${hour}:${minute} ${period}`;
+        if (!slots.includes(timeStr)) {
+            slots.push(timeStr);
+        }
+    }
+
+    return slots;
+}
+
+// Get available time slots for a specific date - fetches directly from Google Calendar
+app.get('/api/availability', async (req, res) => {
     const { date } = req.query;
 
     if (!date) {
@@ -324,140 +405,213 @@ app.get('/api/availability', async (req, res) => {
     }
 
     try {
-        const oauth2Client = createOAuth2Client();
-        oauth2Client.setCredentials(tokens);
-
-        // Refresh token if needed
-        if (tokens.expiry_date && Date.now() >= tokens.expiry_date - 60000) {
-            const { credentials } = await oauth2Client.refreshAccessToken();
-            saveOwnerTokens(credentials);
-            oauth2Client.setCredentials(credentials);
-        }
-
-        const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
-
         // Parse date
         const [year, month, day] = date.split('-').map(Number);
 
-        // Create time range for the full day in IST
-        // IST is UTC+5:30, so 00:00 IST = previous day 18:30 UTC
-        const dayStartUTC = new Date(Date.UTC(year, month - 1, day - 1, 18, 30, 0, 0));
-        // 23:59:59 IST = current day 18:29:59 UTC
-        const dayEndUTC = new Date(Date.UTC(year, month - 1, day, 18, 29, 59, 999));
+        // Create date range for the API call
+        const startDate = new Date(year, month - 1, day, 0, 0, 0);
+        const endDate = new Date(year, month - 1, day, 23, 59, 59);
 
-        // Get all events for this day to find busy slots
-        const eventsResponse = await calendar.events.list({
-            calendarId: 'primary',
-            timeMin: dayStartUTC.toISOString(),
-            timeMax: dayEndUTC.toISOString(),
-            singleEvents: true,
-            orderBy: 'startTime'
-        });
+        // Try to fetch from Google's appointment API
+        let availableSlots = [];
+        let duration = 45; // Default duration
 
-        const existingEvents = eventsResponse.data.items || [];
+        try {
+            // First try the internal API
+            const apiResult = await fetchGoogleAppointmentSlots(
+                APPOINTMENT_SCHEDULE_ID,
+                startDate.toISOString(),
+                endDate.toISOString()
+            );
 
-        // Create busy periods from existing events
-        const busyPeriods = existingEvents
-            .filter(event => event.start && event.start.dateTime) // Only timed events
-            .map(event => ({
-                start: new Date(event.start.dateTime),
-                end: new Date(event.end.dateTime)
-            }));
+            console.log('Google API response:', JSON.stringify(apiResult).substring(0, 500));
 
-        const now = new Date();
-        const availableSlots = [];
+            // If API returns slots, use them
+            if (apiResult && apiResult.slots) {
+                for (const slot of apiResult.slots) {
+                    const slotStart = new Date(slot.start);
+                    const slotEnd = new Date(slot.end);
 
-        // Get the day of week (0 = Sunday, 6 = Saturday)
-        const dayOfWeek = new Date(year, month - 1, day).getDay();
+                    // Calculate duration from first slot
+                    if (availableSlots.length === 0) {
+                        duration = Math.round((slotEnd - slotStart) / (1000 * 60));
+                    }
 
-        // Define working hours based on your Google Calendar Appointment Schedule
-        // From your screenshots:
-        // Saturday (6): 4:15pm - 11:00pm IST
-        // Sunday (0): 2:00pm - 11:00pm IST
-        // Weekdays: Configure based on your schedule
-
-        // Weekly schedule configuration (IST times)
-        // Format: { startHour, startMinute, endHour, endMinute }
-        const weeklySchedule = {
-            0: { startHour: 14, startMinute: 0, endHour: 23, endMinute: 0 },    // Sunday: 2:00 PM - 11:00 PM
-            1: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 },   // Monday: 4:15 PM - 11:00 PM
-            2: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 },   // Tuesday: 4:15 PM - 11:00 PM
-            3: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 },   // Wednesday: 4:15 PM - 11:00 PM
-            4: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 },   // Thursday: 4:15 PM - 11:00 PM
-            5: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 },   // Friday: 4:15 PM - 11:00 PM
-            6: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 }    // Saturday: 4:15 PM - 11:00 PM
-        };
-
-        const todaySchedule = weeklySchedule[dayOfWeek];
-
-        // Generate 45-minute slots
-        // Convert start time to total minutes from midnight
-        let currentMinutes = todaySchedule.startHour * 60 + todaySchedule.startMinute;
-        const endMinutes = todaySchedule.endHour * 60 + todaySchedule.endMinute;
-
-        while (currentMinutes <= endMinutes) {
-            const slotHour = Math.floor(currentMinutes / 60);
-            const slotMinute = currentMinutes % 60;
-
-            // Create slot start time in UTC (IST - 5:30)
-            let utcHour = slotHour - 5;
-            let utcMinute = slotMinute - 30;
-            let utcDay = day;
-
-            if (utcMinute < 0) {
-                utcMinute += 60;
-                utcHour -= 1;
-            }
-            if (utcHour < 0) {
-                utcHour += 24;
-                utcDay -= 1;
-            }
-
-            const slotStartUTC = new Date(Date.UTC(year, month - 1, utcDay, utcHour, utcMinute, 0, 0));
-            const slotEndUTC = new Date(slotStartUTC.getTime() + MEETING_DURATION * 60 * 1000);
-
-            // Skip past slots (need at least 1 hour notice)
-            if (slotStartUTC.getTime() > now.getTime() + 60 * 60 * 1000) {
-                // Check if slot overlaps with any busy period
-                const isBusy = busyPeriods.some(busy => {
-                    return slotStartUTC < busy.end && slotEndUTC > busy.start;
-                });
-
-                if (!isBusy) {
                     // Format display time in IST
-                    const displayHour = slotHour > 12 ? slotHour - 12 : (slotHour === 0 ? 12 : slotHour);
-                    const period = slotHour >= 12 ? 'PM' : 'AM';
+                    const istHour = slotStart.getUTCHours() + 5 + Math.floor((slotStart.getUTCMinutes() + 30) / 60);
+                    const istMinute = (slotStart.getUTCMinutes() + 30) % 60;
+                    const displayHour = istHour > 12 ? istHour - 12 : (istHour === 0 ? 12 : istHour);
+                    const period = istHour >= 12 ? 'PM' : 'AM';
 
                     availableSlots.push({
-                        start: slotStartUTC.toISOString(),
-                        end: slotEndUTC.toISOString(),
-                        display: `${displayHour}:${slotMinute.toString().padStart(2, '0')} ${period}`
+                        start: slot.start,
+                        end: slot.end,
+                        display: `${displayHour}:${istMinute.toString().padStart(2, '0')} ${period}`
                     });
                 }
             }
-
-            // Move to next 45-minute slot
-            currentMinutes += MEETING_DURATION;
+        } catch (apiError) {
+            console.log('Google API not accessible, trying page scrape:', apiError.message);
         }
+
+        // If no slots from API, try scraping the page
+        if (availableSlots.length === 0) {
+            try {
+                const pageResult = await scrapeGoogleAppointmentPage(APPOINTMENT_SCHEDULE_ID, date);
+
+                if (pageResult.html) {
+                    const parsedSlots = parseAppointmentSlotsFromHTML(pageResult.html, date);
+                    console.log('Parsed slots from HTML:', parsedSlots);
+
+                    // Convert parsed time strings to slot objects
+                    const now = new Date();
+                    for (const timeStr of parsedSlots) {
+                        const timeMatch = timeStr.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+                        if (timeMatch) {
+                            let hour = parseInt(timeMatch[1]);
+                            const minute = parseInt(timeMatch[2]);
+                            const period = timeMatch[3].toUpperCase();
+
+                            if (period === 'PM' && hour !== 12) hour += 12;
+                            if (period === 'AM' && hour === 12) hour = 0;
+
+                            // Convert IST to UTC
+                            let utcHour = hour - 5;
+                            let utcMinute = minute - 30;
+                            let utcDay = day;
+
+                            if (utcMinute < 0) {
+                                utcMinute += 60;
+                                utcHour -= 1;
+                            }
+                            if (utcHour < 0) {
+                                utcHour += 24;
+                                utcDay -= 1;
+                            }
+
+                            const slotStartUTC = new Date(Date.UTC(year, month - 1, utcDay, utcHour, utcMinute, 0, 0));
+                            const slotEndUTC = new Date(slotStartUTC.getTime() + duration * 60 * 1000);
+
+                            // Skip past slots
+                            if (slotStartUTC.getTime() > now.getTime()) {
+                                availableSlots.push({
+                                    start: slotStartUTC.toISOString(),
+                                    end: slotEndUTC.toISOString(),
+                                    display: timeStr
+                                });
+                            }
+                        }
+                    }
+                }
+            } catch (scrapeError) {
+                console.log('Page scrape failed:', scrapeError.message);
+            }
+        }
+
+        // If still no slots, fall back to checking calendar for busy times
+        if (availableSlots.length === 0) {
+            const tokens = loadOwnerTokens();
+            if (tokens) {
+                const oauth2Client = createOAuth2Client();
+                oauth2Client.setCredentials(tokens);
+
+                // Refresh token if needed
+                if (tokens.expiry_date && Date.now() >= tokens.expiry_date - 60000) {
+                    const { credentials } = await oauth2Client.refreshAccessToken();
+                    saveOwnerTokens(credentials);
+                    oauth2Client.setCredentials(credentials);
+                }
+
+                const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
+
+                // Get busy times
+                const dayStartUTC = new Date(Date.UTC(year, month - 1, day - 1, 18, 30, 0, 0));
+                const dayEndUTC = new Date(Date.UTC(year, month - 1, day, 18, 29, 59, 999));
+
+                const freeBusyResponse = await calendar.freebusy.query({
+                    requestBody: {
+                        timeMin: dayStartUTC.toISOString(),
+                        timeMax: dayEndUTC.toISOString(),
+                        timeZone: 'Asia/Kolkata',
+                        items: [{ id: 'primary' }]
+                    }
+                });
+
+                const busyPeriods = freeBusyResponse.data.calendars.primary.busy || [];
+                const now = new Date();
+
+                // Generate slots based on day of week (fallback)
+                const dayOfWeek = new Date(year, month - 1, day).getDay();
+                const weeklySchedule = {
+                    0: { startHour: 14, startMinute: 0, endHour: 23, endMinute: 0 },
+                    1: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 },
+                    2: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 },
+                    3: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 },
+                    4: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 },
+                    5: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 },
+                    6: { startHour: 16, startMinute: 15, endHour: 23, endMinute: 0 }
+                };
+
+                const todaySchedule = weeklySchedule[dayOfWeek];
+                let currentMinutes = todaySchedule.startHour * 60 + todaySchedule.startMinute;
+                const endMinutes = todaySchedule.endHour * 60 + todaySchedule.endMinute;
+
+                while (currentMinutes <= endMinutes) {
+                    const slotHour = Math.floor(currentMinutes / 60);
+                    const slotMinute = currentMinutes % 60;
+
+                    let utcHour = slotHour - 5;
+                    let utcMinute = slotMinute - 30;
+                    let utcDay = day;
+
+                    if (utcMinute < 0) {
+                        utcMinute += 60;
+                        utcHour -= 1;
+                    }
+                    if (utcHour < 0) {
+                        utcHour += 24;
+                        utcDay -= 1;
+                    }
+
+                    const slotStartUTC = new Date(Date.UTC(year, month - 1, utcDay, utcHour, utcMinute, 0, 0));
+                    const slotEndUTC = new Date(slotStartUTC.getTime() + duration * 60 * 1000);
+
+                    if (slotStartUTC.getTime() > now.getTime() + 60 * 60 * 1000) {
+                        const isBusy = busyPeriods.some(busy => {
+                            const busyStart = new Date(busy.start);
+                            const busyEnd = new Date(busy.end);
+                            return slotStartUTC < busyEnd && slotEndUTC > busyStart;
+                        });
+
+                        if (!isBusy) {
+                            const displayHour = slotHour > 12 ? slotHour - 12 : (slotHour === 0 ? 12 : slotHour);
+                            const period = slotHour >= 12 ? 'PM' : 'AM';
+
+                            availableSlots.push({
+                                start: slotStartUTC.toISOString(),
+                                end: slotEndUTC.toISOString(),
+                                display: `${displayHour}:${slotMinute.toString().padStart(2, '0')} ${period}`
+                            });
+                        }
+                    }
+
+                    currentMinutes += duration;
+                }
+            }
+        }
+
+        // Sort slots by start time
+        availableSlots.sort((a, b) => new Date(a.start) - new Date(b.start));
 
         res.json({
             success: true,
             date,
-            duration: MEETING_DURATION,
+            duration,
             availableSlots
         });
 
     } catch (error) {
         console.error('Availability check error:', error);
-
-        if (error.code === 401 || error.message?.includes('invalid_grant')) {
-            try { fs.unlinkSync(TOKENS_FILE); } catch (e) {}
-            return res.status(503).json({
-                success: false,
-                error: 'Calendar connection expired'
-            });
-        }
-
         res.status(500).json({
             success: false,
             error: 'Failed to check availability'
