@@ -485,6 +485,15 @@
             border-radius: 4px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
+            text-decoration: none;
+            transition: all 0.2s;
+            z-index: 1;
+        }
+
+        .app-badge-demo:hover {
+            background: #b91c1c;
+            color: white;
+            transform: scale(1.05);
         }
 
         .app-card:hover {
@@ -1993,7 +2002,7 @@
                         </div>
                         <div className="col-md-6 col-lg-4">
                             <div className="app-card">
-                                <span className="app-badge-demo">Live Demo</span>
+                                <a href="https://shekharh500.github.io/google-meet-scheduler-demo.github.io/" target="_blank" className="app-badge-demo">Live Demo</a>
                                 <div className="app-icon">
                                     <i className="bi bi-camera-video"></i>
                                 </div>
@@ -2007,9 +2016,6 @@
                                     <span className="app-feature">✅ Real-time Availability</span>
                                     <span className="app-feature">✅ Vercel Deploy</span>
                                 </div>
-                                <a href="https://shekharh500.github.io/google-meet-scheduler-demo.github.io/" target="_blank" className="app-link">
-                                    <i className="bi bi-play-circle"></i> Live Demo <i className="bi bi-arrow-right"></i>
-                                </a>
                                 <a href="https://github.com/shekharh500/google-meet-scheduler" target="_blank" className="app-link hide-on-upwork">
                                     <i className="bi bi-github"></i> View on GitHub <i className="bi bi-arrow-right"></i>
                                 </a>
