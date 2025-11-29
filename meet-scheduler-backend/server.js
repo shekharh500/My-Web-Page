@@ -46,9 +46,32 @@ const DEFAULT_WORKING_HOURS = {
 const otpStore = new Map();
 const OTP_EXPIRY_MINUTES = 10;
 
+// Get authenticated OAuth2 client
+async function getAuthenticatedClient() {
+    const tokens = loadOwnerTokens();
+    if (!tokens) return null;
+
+    const oauth2Client = createOAuth2Client();
+    oauth2Client.setCredentials(tokens);
+
+    // Refresh token if needed
+    if (tokens.expiry_date && Date.now() >= tokens.expiry_date - 60000) {
+        try {
+            const { credentials } = await oauth2Client.refreshAccessToken();
+            saveOwnerTokens(credentials);
+            oauth2Client.setCredentials(credentials);
+        } catch (error) {
+            console.error('Token refresh error:', error);
+            return null;
+        }
+    }
+
+    return oauth2Client;
+}
+
 // Send email using Gmail API (uses existing OAuth credentials)
 async function sendEmailViaGmailAPI(to, subject, htmlBody) {
-    const oauth2Client = await getCalendarClient();
+    const oauth2Client = await getAuthenticatedClient();
     if (!oauth2Client) {
         throw new Error('Gmail API not authenticated');
     }
