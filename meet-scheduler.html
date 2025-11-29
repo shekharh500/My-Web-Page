@@ -464,6 +464,89 @@
             color: var(--gray-400);
         }
 
+        /* Success Section */
+        .success-section {
+            text-align: center;
+            padding: 30px 20px;
+        }
+
+        .success-icon {
+            width: 64px;
+            height: 64px;
+            background: #dcfce7;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+        }
+
+        .success-icon i {
+            font-size: 32px;
+            color: #16a34a;
+        }
+
+        .success-section h4 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #166534;
+            margin: 0 0 8px 0;
+        }
+
+        .success-section p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin: 0 0 20px 0;
+        }
+
+        .success-links {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .success-links a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .success-links .btn-meet {
+            background: var(--accent);
+            color: white;
+        }
+
+        .success-links .btn-meet:hover {
+            background: #1557b0;
+        }
+
+        .success-links .btn-calendar {
+            background: var(--primary-dark);
+            color: white;
+        }
+
+        .success-links .btn-calendar:hover {
+            background: var(--gray-600);
+        }
+
+        .success-links .btn-new-booking {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .success-links .btn-new-booking:hover {
+            background: var(--bg-main);
+            color: var(--text-primary);
+        }
+
         .select-date-prompt {
             text-align: center;
             padding: 40px 20px;
@@ -643,104 +726,6 @@
             cursor: not-allowed;
         }
 
-        /* Success/Error Messages */
-        .result-message {
-            padding: 24px;
-            border-radius: 12px;
-            margin: 20px;
-            display: none;
-        }
-
-        .result-message.visible {
-            display: block;
-        }
-
-        .result-message.success {
-            background: #dcfce7;
-            border: 1px solid #86efac;
-        }
-
-        .result-message.error {
-            background: #fef2f2;
-            border: 1px solid #fca5a5;
-        }
-
-        .result-message h4 {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 12px;
-            font-size: 16px;
-        }
-
-        .result-message.success h4 {
-            color: #166534;
-        }
-
-        .result-message.error h4 {
-            color: #991b1b;
-        }
-
-        .result-message p {
-            font-size: 14px;
-            margin-bottom: 16px;
-        }
-
-        .result-message.success p {
-            color: #166534;
-        }
-
-        .result-message.error p {
-            color: #991b1b;
-        }
-
-        .result-links {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .result-links a {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 10px 16px;
-            border-radius: 8px;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: 500;
-            transition: all 0.2s;
-        }
-
-        .result-links .btn-meet {
-            background: var(--accent);
-            color: white;
-        }
-
-        .result-links .btn-meet:hover {
-            background: #1557b0;
-        }
-
-        .result-links .btn-calendar {
-            background: var(--primary-dark);
-            color: white;
-        }
-
-        .result-links .btn-calendar:hover {
-            background: var(--gray-600);
-        }
-
-        .result-links .btn-new-booking {
-            background: transparent;
-            color: var(--text-secondary);
-            border: 1px solid var(--border);
-        }
-
-        .result-links .btn-new-booking:hover {
-            background: var(--bg-main);
-            color: var(--text-primary);
-        }
-
         /* Footer */
         .footer {
             text-align: center;
@@ -798,14 +783,14 @@
     <!-- Header -->
     <header class="header">
         <div class="header-content">
-            <a href="/" class="brand">
+            <a href="https://himanshu-shekhar.com/?view=MyProfile3p6r9o" class="brand">
                 <div class="brand-avatar">HS</div>
                 <div class="brand-info">
                     <h1>Himanshu Shekhar</h1>
                     <p>Salesforce Solution Architect</p>
                 </div>
             </a>
-            <a href="/" class="back-link">
+            <a href="https://himanshu-shekhar.com/?view=MyProfile3p6r9o" class="back-link">
                 <i class="bi bi-arrow-left"></i>
                 Back to Profile
             </a>
@@ -862,13 +847,6 @@
                 <div class="calendar-grid" id="calendarGrid">
                     <!-- Days will be generated by JS -->
                 </div>
-            </div>
-
-            <!-- Result Message -->
-            <div class="result-message" id="resultMessage">
-                <h4 id="resultTitle"></h4>
-                <p id="resultText"></p>
-                <div class="result-links" id="resultLinks"></div>
             </div>
         </main>
 
@@ -933,6 +911,16 @@
                     <i class="bi bi-emoji-frown"></i>
                     <p>No available times for this day.<br>Please try another date.</p>
                 </div>
+
+                <!-- Success Message (in right panel) -->
+                <div class="success-section" id="successSection" style="display: none;">
+                    <div class="success-icon">
+                        <i class="bi bi-check-circle-fill"></i>
+                    </div>
+                    <h4>Meeting Booked!</h4>
+                    <p id="successEmail">A calendar invite has been sent to your email</p>
+                    <div class="success-links" id="successLinks"></div>
+                </div>
             </div>
         </aside>
     </div>
@@ -969,12 +957,14 @@
         const formSection = document.getElementById('formSection');
         const bookingForm = document.getElementById('bookingForm');
         const submitBtn = document.getElementById('submitBtn');
-        const resultMessage = document.getElementById('resultMessage');
         const emailInput = document.getElementById('email');
         const nameInput = document.getElementById('name');
         const emailError = document.getElementById('emailError');
         const nameError = document.getElementById('nameError');
         const backToTimes = document.getElementById('backToTimes');
+        const successSection = document.getElementById('successSection');
+        const successLinks = document.getElementById('successLinks');
+        const successEmail = document.getElementById('successEmail');
 
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
@@ -1021,6 +1011,7 @@
             timeSection.classList.remove('visible');
             formSection.classList.remove('visible');
             noSlotsMessage.style.display = 'none';
+            successSection.style.display = 'none';
             rightPanelTitle.textContent = 'Select a Date';
             rightPanelSubtitle.textContent = 'Pick a date from the calendar';
         }
@@ -1286,7 +1277,7 @@
                     selectedDate = new Date(dayEl.dataset.date);
                     selectedTime = null;
                     formSection.classList.remove('visible');
-                    resultMessage.classList.remove('visible');
+                    successSection.style.display = 'none';
                     fetchTimeSlots(dayEl.dataset.datestr);
                 });
             });
@@ -1412,7 +1403,7 @@
             // Hide time slots, show form
             timeSection.classList.remove('visible');
             formSection.classList.add('visible');
-            resultMessage.classList.remove('visible');
+            successSection.style.display = 'none';
 
             // Update header
             rightPanelTitle.textContent = 'Complete Booking';
@@ -1492,12 +1483,25 @@
                     // Store the booking to prevent duplicates
                     storeBooking(email, startTimeISO);
 
-                    // Show success in the main area
+                    // Show success in right panel
                     formSection.classList.remove('visible');
                     rightPanelTitle.textContent = 'Booking Confirmed!';
-                    rightPanelSubtitle.textContent = 'Check your email for details';
+                    rightPanelSubtitle.textContent = '';
 
-                    showResult(true, 'Meeting Booked!', `A calendar invite has been sent to ${email}`, data);
+                    // Update success section
+                    successEmail.textContent = `A calendar invite has been sent to ${email}`;
+
+                    let linksHtml = '';
+                    if (data.meetLink) {
+                        linksHtml += `<a href="${data.meetLink}" target="_blank" class="btn-meet"><i class="bi bi-camera-video"></i> Join Google Meet</a>`;
+                    }
+                    if (data.icsDownload) {
+                        linksHtml += `<a href="${data.icsDownload}" download="meeting.ics" class="btn-calendar"><i class="bi bi-calendar-plus"></i> Add to Calendar</a>`;
+                    }
+                    linksHtml += `<a href="javascript:void(0)" onclick="startNewBooking()" class="btn-new-booking"><i class="bi bi-plus-circle"></i> Book Another</a>`;
+                    successLinks.innerHTML = linksHtml;
+
+                    successSection.style.display = 'block';
                     bookingForm.reset();
 
                     // Reset selection
@@ -1512,11 +1516,11 @@
                         formSection.classList.remove('visible');
                         fetchTimeSlots(selectedDate.toISOString().split('T')[0]);
                     }
-                    showResult(false, 'Booking Failed', data.error || 'Please try again.');
+                    alert(data.error || 'Booking failed. Please try again.');
                 }
             } catch (error) {
                 console.error('Booking error:', error);
-                showResult(false, 'Connection Error', 'Unable to connect to the server. Please try again.');
+                alert('Unable to connect to the server. Please try again.');
             } finally {
                 setLoading(false);
             }
@@ -1530,34 +1534,8 @@
                 : '<i class="bi bi-check-circle"></i> Confirm Booking';
         }
 
-        // Show Result
-        function showResult(success, title, text, data = null) {
-            formSection.classList.remove('visible');
-            resultMessage.classList.add('visible');
-            resultMessage.className = `result-message visible ${success ? 'success' : 'error'}`;
-
-            document.getElementById('resultTitle').innerHTML = `<i class="bi bi-${success ? 'check-circle-fill' : 'x-circle-fill'}"></i> ${title}`;
-            document.getElementById('resultText').textContent = text;
-
-            const linksEl = document.getElementById('resultLinks');
-            if (success && data) {
-                let linksHtml = '';
-                if (data.meetLink) {
-                    linksHtml += `<a href="${data.meetLink}" target="_blank" class="btn-meet"><i class="bi bi-camera-video"></i> Join Google Meet</a>`;
-                }
-                if (data.icsDownload) {
-                    linksHtml += `<a href="${data.icsDownload}" download="meeting.ics" class="btn-calendar"><i class="bi bi-calendar-plus"></i> Add to Calendar</a>`;
-                }
-                linksHtml += `<a href="javascript:void(0)" onclick="startNewBooking()" class="btn-new-booking"><i class="bi bi-plus-circle"></i> Book Another</a>`;
-                linksEl.innerHTML = linksHtml;
-            } else {
-                linksEl.innerHTML = `<a href="javascript:void(0)" onclick="startNewBooking()" class="btn-new-booking"><i class="bi bi-arrow-counterclockwise"></i> Try Again</a>`;
-            }
-        }
-
         // Start a new booking
         function startNewBooking() {
-            resultMessage.classList.remove('visible');
             selectedDate = null;
             selectedTime = null;
             resetRightPanel();
