@@ -11,6 +11,17 @@ const PORT = process.env.PORT || 3000;
 
 // File to store owner's tokens (persisted)
 const TOKENS_FILE = path.join(__dirname, 'owner-tokens.json');
+const BOOKINGS_FILE = path.join(__dirname, 'bookings.json');
+const VERIFICATIONS_FILE = path.join(__dirname, 'verifications.json');
+
+// Personal email domains to block
+const PERSONAL_EMAIL_DOMAINS = [
+    'gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'aol.com',
+    'icloud.com', 'mail.com', 'protonmail.com', 'zoho.com', 'yandex.com',
+    'gmx.com', 'live.com', 'msn.com', 'me.com', 'inbox.com',
+    'rediffmail.com', 'fastmail.com', 'tutanota.com', 'mailinator.com',
+    'guerrillamail.com', 'tempmail.com', 'throwaway.email', '10minutemail.com'
+];
 
 // Configuration
 const CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
@@ -54,6 +65,103 @@ function saveOwnerTokens(tokens) {
     } catch (error) {
         console.error('Error saving tokens:', error);
     }
+}
+
+// Load bookings from file
+function loadBookings() {
+    try {
+        if (fs.existsSync(BOOKINGS_FILE)) {
+            const data = fs.readFileSync(BOOKINGS_FILE, 'utf8');
+            return JSON.parse(data);
+        }
+    } catch (error) {
+        console.error('Error loading bookings:', error);
+    }
+    return [];
+}
+
+// Save booking to file
+function saveBooking(booking) {
+    try {
+        const bookings = loadBookings();
+        bookings.push(booking);
+        fs.writeFileSync(BOOKINGS_FILE, JSON.stringify(bookings, null, 2));
+    } catch (error) {
+        console.error('Error saving booking:', error);
+    }
+}
+
+// Check for duplicate booking
+function hasDuplicateBooking(email) {
+    const bookings = loadBookings();
+    const oneWeekAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
+
+    // Clean old bookings
+    const recentBookings = bookings.filter(b => b.timestamp > oneWeekAgo);
+    if (recentBookings.length !== bookings.length) {
+        fs.writeFileSync(BOOKINGS_FILE, JSON.stringify(recentBookings, null, 2));
+    }
+
+    return recentBookings.some(b => b.email.toLowerCase() === email.toLowerCase());
+}
+
+// Check rate limiting (max 3 attempts per hour per email)
+function isRateLimited(email) {
+    const bookings = loadBookings();
+    const oneHourAgo = Date.now() - (60 * 60 * 1000);
+
+    const recentAttempts = bookings.filter(b =>
+        b.email.toLowerCase() === email.toLowerCase() && b.timestamp > oneHourAgo
+    );
+
+    return recentAttempts.length >= 3;
+}
+
+// Load verifications from file
+function loadVerifications() {
+    try {
+        if (fs.existsSync(VERIFICATIONS_FILE)) {
+            const data = fs.readFileSync(VERIFICATIONS_FILE, 'utf8');
+            return JSON.parse(data);
+        }
+    } catch (error) {
+        console.error('Error loading verifications:', error);
+    }
+    return {};
+}
+
+// Save verification
+function saveVerification(email, code) {
+    try {
+        const verifications = loadVerifications();
+        verifications[email.toLowerCase()] = {
+            code,
+            timestamp: Date.now(),
+            attempts: 0
+        };
+        fs.writeFileSync(VERIFICATIONS_FILE, JSON.stringify(verifications, null, 2));
+    } catch (error) {
+        console.error('Error saving verification:', error);
+    }
+}
+
+// Validate email domain (must be business email)
+function isValidBusinessEmail(email) {
+    const domain = email.split('@')[1]?.toLowerCase();
+    if (!domain) return false;
+
+    // Check against personal email domains
+    if (PERSONAL_EMAIL_DOMAINS.includes(domain)) {
+        return false;
+    }
+
+    // Check for disposable email patterns
+    const disposablePatterns = [/temp/i, /disposable/i, /throw/i, /fake/i, /trash/i];
+    if (disposablePatterns.some(pattern => pattern.test(domain))) {
+        return false;
+    }
+
+    return true;
 }
 
 // Check if owner is authenticated
@@ -168,6 +276,372 @@ app.get('/api/status', (req, res) => {
     });
 });
 
+// Get available time slots from Google Calendar
+app.get('/api/availability', async (req, res) => {
+    const tokens = loadOwnerTokens();
+    if (!tokens) {
+        return res.status(503).json({
+            success: false,
+            error: 'Calendar not connected'
+        });
+    }
+
+    const { date, duration = 30 } = req.query;
+
+    if (!date) {
+        return res.status(400).json({
+            success: false,
+            error: 'Date parameter required (YYYY-MM-DD format)'
+        });
+    }
+
+    try {
+        const oauth2Client = createOAuth2Client();
+        oauth2Client.setCredentials(tokens);
+
+        // Refresh token if needed
+        if (tokens.expiry_date && Date.now() >= tokens.expiry_date - 60000) {
+            const { credentials } = await oauth2Client.refreshAccessToken();
+            saveOwnerTokens(credentials);
+            oauth2Client.setCredentials(credentials);
+        }
+
+        const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
+
+        // Set time range for the requested date (in IST - India Standard Time)
+        const requestedDate = new Date(date + 'T00:00:00+05:30');
+        const startOfDay = new Date(requestedDate);
+        startOfDay.setHours(0, 0, 0, 0);
+
+        const endOfDay = new Date(requestedDate);
+        endOfDay.setHours(23, 59, 59, 999);
+
+        // Get busy times from Google Calendar
+        const freeBusyResponse = await calendar.freebusy.query({
+            requestBody: {
+                timeMin: startOfDay.toISOString(),
+                timeMax: endOfDay.toISOString(),
+                timeZone: 'Asia/Kolkata',
+                items: [{ id: 'primary' }]
+            }
+        });
+
+        const busySlots = freeBusyResponse.data.calendars.primary.busy || [];
+
+        // Define working hours (9 AM to 6 PM IST)
+        const workingHoursStart = 9; // 9 AM
+        const workingHoursEnd = 18; // 6 PM
+
+        // Generate all possible slots
+        const durationMinutes = parseInt(duration);
+        const allSlots = [];
+        const now = new Date();
+
+        for (let hour = workingHoursStart; hour < workingHoursEnd; hour++) {
+            for (let minute = 0; minute < 60; minute += 30) {
+                const slotStart = new Date(requestedDate);
+                slotStart.setHours(hour, minute, 0, 0);
+
+                const slotEnd = new Date(slotStart);
+                slotEnd.setMinutes(slotEnd.getMinutes() + durationMinutes);
+
+                // Skip if slot ends after working hours
+                if (slotEnd.getHours() > workingHoursEnd ||
+                    (slotEnd.getHours() === workingHoursEnd && slotEnd.getMinutes() > 0)) {
+                    continue;
+                }
+
+                // Skip past slots (with 1 hour buffer)
+                if (slotStart <= new Date(now.getTime() + 60 * 60 * 1000)) {
+                    continue;
+                }
+
+                allSlots.push({
+                    start: slotStart.toISOString(),
+                    end: slotEnd.toISOString(),
+                    display: formatTimeIST(slotStart)
+                });
+            }
+        }
+
+        // Filter out busy slots
+        const availableSlots = allSlots.filter(slot => {
+            const slotStart = new Date(slot.start);
+            const slotEnd = new Date(slot.end);
+
+            // Check if slot overlaps with any busy period
+            return !busySlots.some(busy => {
+                const busyStart = new Date(busy.start);
+                const busyEnd = new Date(busy.end);
+
+                // Check for overlap
+                return (slotStart < busyEnd && slotEnd > busyStart);
+            });
+        });
+
+        res.json({
+            success: true,
+            date,
+            availableSlots,
+            totalSlots: allSlots.length,
+            busySlots: busySlots.length
+        });
+
+    } catch (error) {
+        console.error('Availability check error:', error);
+
+        if (error.code === 401 || error.message?.includes('invalid_grant')) {
+            try { fs.unlinkSync(TOKENS_FILE); } catch (e) {}
+            return res.status(503).json({
+                success: false,
+                error: 'Calendar connection expired'
+            });
+        }
+
+        res.status(500).json({
+            success: false,
+            error: 'Failed to check availability'
+        });
+    }
+});
+
+// Get available dates for a month
+app.get('/api/available-dates', async (req, res) => {
+    const tokens = loadOwnerTokens();
+    if (!tokens) {
+        return res.status(503).json({
+            success: false,
+            error: 'Calendar not connected'
+        });
+    }
+
+    const { month, year, duration = 30 } = req.query;
+
+    if (!month || !year) {
+        return res.status(400).json({
+            success: false,
+            error: 'Month and year parameters required'
+        });
+    }
+
+    try {
+        const oauth2Client = createOAuth2Client();
+        oauth2Client.setCredentials(tokens);
+
+        if (tokens.expiry_date && Date.now() >= tokens.expiry_date - 60000) {
+            const { credentials } = await oauth2Client.refreshAccessToken();
+            saveOwnerTokens(credentials);
+            oauth2Client.setCredentials(credentials);
+        }
+
+        const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
+
+        // Get start and end of month
+        const startOfMonth = new Date(parseInt(year), parseInt(month) - 1, 1);
+        const endOfMonth = new Date(parseInt(year), parseInt(month), 0, 23, 59, 59);
+
+        // Get all busy times for the month
+        const freeBusyResponse = await calendar.freebusy.query({
+            requestBody: {
+                timeMin: startOfMonth.toISOString(),
+                timeMax: endOfMonth.toISOString(),
+                timeZone: 'Asia/Kolkata',
+                items: [{ id: 'primary' }]
+            }
+        });
+
+        const busySlots = freeBusyResponse.data.calendars.primary.busy || [];
+
+        // Check each day for availability
+        const availableDates = [];
+        const now = new Date();
+        const daysInMonth = endOfMonth.getDate();
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const checkDate = new Date(parseInt(year), parseInt(month) - 1, day);
+
+            // Skip past days
+            if (checkDate < new Date(now.getFullYear(), now.getMonth(), now.getDate())) {
+                continue;
+            }
+
+            // Skip weekends (optional - remove if you work on weekends)
+            // const dayOfWeek = checkDate.getDay();
+            // if (dayOfWeek === 0 || dayOfWeek === 6) continue;
+
+            // Check if there's at least one available slot
+            const dayStart = new Date(checkDate);
+            dayStart.setHours(9, 0, 0, 0); // 9 AM IST
+
+            const dayEnd = new Date(checkDate);
+            dayEnd.setHours(18, 0, 0, 0); // 6 PM IST
+
+            // Count available slots for this day
+            let hasAvailability = false;
+            const durationMinutes = parseInt(duration);
+
+            for (let hour = 9; hour < 18; hour++) {
+                for (let minute = 0; minute < 60; minute += 30) {
+                    const slotStart = new Date(checkDate);
+                    slotStart.setHours(hour, minute, 0, 0);
+
+                    const slotEnd = new Date(slotStart);
+                    slotEnd.setMinutes(slotEnd.getMinutes() + durationMinutes);
+
+                    // Skip if slot ends after 6 PM
+                    if (slotEnd.getHours() > 18 || (slotEnd.getHours() === 18 && slotEnd.getMinutes() > 0)) {
+                        continue;
+                    }
+
+                    // Skip past slots
+                    if (slotStart <= new Date(now.getTime() + 60 * 60 * 1000)) {
+                        continue;
+                    }
+
+                    // Check if slot is free
+                    const isBusy = busySlots.some(busy => {
+                        const busyStart = new Date(busy.start);
+                        const busyEnd = new Date(busy.end);
+                        return (slotStart < busyEnd && slotEnd > busyStart);
+                    });
+
+                    if (!isBusy) {
+                        hasAvailability = true;
+                        break;
+                    }
+                }
+                if (hasAvailability) break;
+            }
+
+            if (hasAvailability) {
+                availableDates.push(checkDate.toISOString().split('T')[0]);
+            }
+        }
+
+        res.json({
+            success: true,
+            month: parseInt(month),
+            year: parseInt(year),
+            availableDates
+        });
+
+    } catch (error) {
+        console.error('Available dates check error:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to check available dates'
+        });
+    }
+});
+
+// Helper function to format time in IST
+function formatTimeIST(date) {
+    const hours = date.getHours();
+    const minutes = date.getMinutes();
+    const period = hours >= 12 ? 'PM' : 'AM';
+    const displayHour = hours > 12 ? hours - 12 : hours === 0 ? 12 : hours;
+    return `${displayHour}:${minutes.toString().padStart(2, '0')} ${period}`;
+}
+
+// Send verification code
+app.post('/api/send-verification', async (req, res) => {
+    const { email, code } = req.body;
+
+    if (!email || !code) {
+        return res.status(400).json({
+            success: false,
+            error: 'Missing email or code'
+        });
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Invalid email address'
+        });
+    }
+
+    // Check if it's a business email
+    if (!isValidBusinessEmail(email)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Please use a business email address'
+        });
+    }
+
+    // Store the verification code
+    saveVerification(email, code);
+
+    // In production, you would send an actual email here
+    // For now, we just store the code and let the frontend handle it
+    console.log(`Verification code for ${email}: ${code}`);
+
+    res.json({
+        success: true,
+        message: 'Verification code sent'
+    });
+});
+
+// Verify email code
+app.post('/api/verify-code', (req, res) => {
+    const { email, code } = req.body;
+
+    if (!email || !code) {
+        return res.status(400).json({
+            success: false,
+            error: 'Missing email or code'
+        });
+    }
+
+    const verifications = loadVerifications();
+    const verification = verifications[email.toLowerCase()];
+
+    if (!verification) {
+        return res.status(400).json({
+            success: false,
+            error: 'No verification code found. Please request a new one.'
+        });
+    }
+
+    // Check if code is expired (10 minutes)
+    if (Date.now() - verification.timestamp > 10 * 60 * 1000) {
+        return res.status(400).json({
+            success: false,
+            error: 'Verification code expired. Please request a new one.'
+        });
+    }
+
+    // Check attempts (max 5)
+    if (verification.attempts >= 5) {
+        return res.status(400).json({
+            success: false,
+            error: 'Too many attempts. Please request a new code.'
+        });
+    }
+
+    // Update attempts
+    verification.attempts++;
+    fs.writeFileSync(VERIFICATIONS_FILE, JSON.stringify(verifications, null, 2));
+
+    if (verification.code === code) {
+        // Mark as verified
+        verification.verified = true;
+        fs.writeFileSync(VERIFICATIONS_FILE, JSON.stringify(verifications, null, 2));
+
+        return res.json({
+            success: true,
+            message: 'Email verified successfully'
+        });
+    }
+
+    return res.status(400).json({
+        success: false,
+        error: 'Invalid verification code'
+    });
+});
+
 // Generate ICS file content
 function generateICS(event) {
     const formatDate = (date) => {
@@ -217,7 +691,7 @@ app.post('/api/book', async (req, res) => {
         });
     }
 
-    const { name, email, startTime, endTime, description, duration } = req.body;
+    const { name, email, startTime, endTime, description, duration, verified } = req.body;
 
     // Validation
     if (!name || !email || !startTime || !endTime) {
@@ -227,13 +701,53 @@ app.post('/api/book', async (req, res) => {
         });
     }
 
-    // Email validation
+    // Name validation
+    if (name.trim().length < 2) {
+        return res.status(400).json({
+            success: false,
+            error: 'Please enter a valid name (at least 2 characters)'
+        });
+    }
+
+    // Email format validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
         return res.status(400).json({
             success: false,
             error: 'Invalid email address'
         });
+    }
+
+    // Business email validation
+    if (!isValidBusinessEmail(email)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Please use a business email address. Personal emails (Gmail, Yahoo, etc.) are not accepted.'
+        });
+    }
+
+    // Check for duplicate booking
+    if (hasDuplicateBooking(email)) {
+        return res.status(400).json({
+            success: false,
+            error: 'You already have a booking this week. Please check your email for meeting details. (duplicate booking detected)'
+        });
+    }
+
+    // Rate limiting check
+    if (isRateLimited(email)) {
+        return res.status(429).json({
+            success: false,
+            error: 'Too many booking attempts. Please try again later.'
+        });
+    }
+
+    // Verify email was verified (optional but recommended)
+    const verifications = loadVerifications();
+    const verification = verifications[email.toLowerCase()];
+    if (!verification || !verification.verified) {
+        console.log(`Warning: Booking attempt with unverified email: ${email}`);
+        // We'll still allow it but log it - the frontend should have verified
     }
 
     try {
@@ -312,6 +826,16 @@ app.post('/api/book', async (req, res) => {
         const icsDownload = `data:text/calendar;base64,${icsBase64}`;
 
         console.log(`Meeting booked: ${name} (${email}) - ${new Date(startTime).toISOString()}`);
+
+        // Save booking to prevent duplicates
+        saveBooking({
+            email: email.toLowerCase(),
+            name,
+            startTime,
+            endTime,
+            eventId: createdEvent.id,
+            timestamp: Date.now()
+        });
 
         res.json({
             success: true,

@@ -458,6 +458,125 @@
             box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.1);
         }
 
+        .form-group input.error,
+        .form-group input.error:focus {
+            border-color: #dc2626;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+        }
+
+        .form-group input.valid {
+            border-color: #16a34a;
+        }
+
+        .field-error {
+            color: #dc2626;
+            font-size: 12px;
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .field-hint {
+            color: var(--text-secondary);
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        .validation-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+            margin-left: 8px;
+        }
+
+        .validation-badge.valid {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .validation-badge.invalid {
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .email-verification {
+            background: var(--accent-light);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            display: none;
+        }
+
+        .email-verification.visible {
+            display: block;
+        }
+
+        .email-verification p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .verification-input-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .verification-input-group input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 16px;
+            letter-spacing: 4px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .verification-input-group button {
+            padding: 10px 16px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .verification-input-group button:hover {
+            background: #1557b0;
+        }
+
+        .verification-input-group button:disabled {
+            background: var(--gray-400);
+            cursor: not-allowed;
+        }
+
+        .resend-link {
+            font-size: 12px;
+            color: var(--accent);
+            text-decoration: none;
+            margin-top: 8px;
+            display: inline-block;
+            cursor: pointer;
+        }
+
+        .resend-link:hover {
+            text-decoration: underline;
+        }
+
+        .resend-link.disabled {
+            color: var(--gray-400);
+            pointer-events: none;
+        }
+
         .form-group textarea {
             resize: vertical;
             min-height: 80px;
@@ -754,12 +873,26 @@
                 <form id="bookingForm">
                     <div class="form-group">
                         <label>Your Name *</label>
-                        <input type="text" id="name" placeholder="John Doe" required>
+                        <input type="text" id="name" placeholder="John Doe" required minlength="2">
+                        <div class="field-error" id="nameError" style="display: none;"></div>
                     </div>
                     <div class="form-group">
-                        <label>Your Email *</label>
-                        <input type="email" id="email" placeholder="john@example.com" required>
+                        <label>Your Business Email *</label>
+                        <input type="email" id="email" placeholder="john@company.com" required>
+                        <div class="field-error" id="emailError" style="display: none;"></div>
+                        <div class="field-hint">Please use your business email for verification</div>
                     </div>
+
+                    <!-- Email Verification Section -->
+                    <div class="email-verification" id="emailVerification">
+                        <p><i class="bi bi-envelope-check"></i> We've sent a 6-digit verification code to <strong id="verificationEmail"></strong></p>
+                        <div class="verification-input-group">
+                            <input type="text" id="verificationCode" placeholder="000000" maxlength="6" pattern="[0-9]{6}">
+                            <button type="button" id="verifyBtn">Verify</button>
+                        </div>
+                        <span class="resend-link" id="resendLink">Resend code</span>
+                    </div>
+
                     <div class="form-group">
                         <label>What would you like to discuss? (Optional)</label>
                         <textarea id="description" placeholder="Brief description of your project or questions..."></textarea>
@@ -789,11 +922,29 @@
         // Configuration
         const API_BASE = 'https://my-web-page-kohl-seven.vercel.app';
 
+        // Personal email domains to block (only allow business emails)
+        const PERSONAL_EMAIL_DOMAINS = [
+            'gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'aol.com',
+            'icloud.com', 'mail.com', 'protonmail.com', 'zoho.com', 'yandex.com',
+            'gmx.com', 'live.com', 'msn.com', 'me.com', 'inbox.com',
+            'rediffmail.com', 'fastmail.com', 'tutanota.com', 'mailinator.com',
+            'guerrillamail.com', 'tempmail.com', 'throwaway.email', '10minutemail.com'
+        ];
+
         // State
         let selectedDate = null;
         let selectedTime = null;
         let selectedDuration = 30;
         let currentMonth = new Date();
+        let emailVerified = false;
+        let verificationCode = null;
+        let verificationEmail = null;
+        let resendCooldown = 0;
+        let availableDates = []; // Dates with availability from API
+        let availableSlots = []; // Time slots from API
+
+        // Local storage for duplicate prevention
+        const BOOKING_STORAGE_KEY = 'meeting_bookings';
 
         // DOM Elements
         const calendarGrid = document.getElementById('calendarGrid');
@@ -805,11 +956,20 @@
         const bookingForm = document.getElementById('bookingForm');
         const submitBtn = document.getElementById('submitBtn');
         const resultMessage = document.getElementById('resultMessage');
+        const emailInput = document.getElementById('email');
+        const nameInput = document.getElementById('name');
+        const emailError = document.getElementById('emailError');
+        const nameError = document.getElementById('nameError');
+        const emailVerificationSection = document.getElementById('emailVerification');
+        const verificationCodeInput = document.getElementById('verificationCode');
+        const verifyBtn = document.getElementById('verifyBtn');
+        const resendLink = document.getElementById('resendLink');
 
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
-            renderCalendar();
             setupEventListeners();
+            setupValidation();
+            fetchAvailableDates(); // Fetch real availability from API
         });
 
         // Setup Event Listeners
@@ -821,25 +981,313 @@
                     btn.classList.add('selected');
                     selectedDuration = parseInt(btn.dataset.duration);
                     document.getElementById('durationDisplay').textContent = `${selectedDuration} minutes`;
-                    if (selectedDate) {
-                        renderTimeSlots();
-                    }
+                    // Re-fetch availability with new duration
+                    selectedDate = null;
+                    selectedTime = null;
+                    timeSection.style.display = 'none';
+                    formSection.classList.remove('visible');
+                    fetchAvailableDates();
                 });
             });
 
             // Calendar navigation
             document.getElementById('prevMonth').addEventListener('click', () => {
                 currentMonth.setMonth(currentMonth.getMonth() - 1);
-                renderCalendar();
+                selectedDate = null;
+                selectedTime = null;
+                timeSection.style.display = 'none';
+                formSection.classList.remove('visible');
+                fetchAvailableDates(); // Fetch availability for new month
             });
 
             document.getElementById('nextMonth').addEventListener('click', () => {
                 currentMonth.setMonth(currentMonth.getMonth() + 1);
-                renderCalendar();
+                selectedDate = null;
+                selectedTime = null;
+                timeSection.style.display = 'none';
+                formSection.classList.remove('visible');
+                fetchAvailableDates(); // Fetch availability for new month
             });
 
             // Form submission
             bookingForm.addEventListener('submit', handleBooking);
+        }
+
+        // Setup Validation
+        function setupValidation() {
+            // Email validation on blur
+            emailInput.addEventListener('blur', validateEmail);
+            emailInput.addEventListener('input', () => {
+                emailError.style.display = 'none';
+                emailInput.classList.remove('error', 'valid');
+                // Reset verification if email changes
+                if (emailVerified && emailInput.value !== verificationEmail) {
+                    emailVerified = false;
+                    emailVerificationSection.classList.remove('visible');
+                    updateSubmitButton();
+                }
+            });
+
+            // Name validation
+            nameInput.addEventListener('blur', validateName);
+            nameInput.addEventListener('input', () => {
+                nameError.style.display = 'none';
+                nameInput.classList.remove('error');
+            });
+
+            // Verification code input - only allow numbers
+            verificationCodeInput.addEventListener('input', (e) => {
+                e.target.value = e.target.value.replace(/[^0-9]/g, '');
+            });
+
+            // Verify button
+            verifyBtn.addEventListener('click', verifyCode);
+
+            // Resend link
+            resendLink.addEventListener('click', () => {
+                if (resendCooldown === 0) {
+                    sendVerificationCode(emailInput.value);
+                }
+            });
+        }
+
+        // Validate Name
+        function validateName() {
+            const name = nameInput.value.trim();
+
+            if (name.length < 2) {
+                showFieldError(nameInput, nameError, 'Please enter your full name (at least 2 characters)');
+                return false;
+            }
+
+            // Check for suspicious patterns (random characters, numbers only)
+            const suspiciousPattern = /^[0-9]+$|^[a-z]{1,2}$|^(.)\1+$/i;
+            if (suspiciousPattern.test(name)) {
+                showFieldError(nameInput, nameError, 'Please enter a valid name');
+                return false;
+            }
+
+            nameInput.classList.remove('error');
+            nameError.style.display = 'none';
+            return true;
+        }
+
+        // Validate Email
+        function validateEmail() {
+            const email = emailInput.value.trim().toLowerCase();
+
+            // Basic email format validation
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                showFieldError(emailInput, emailError, 'Please enter a valid email address');
+                return false;
+            }
+
+            // Extract domain
+            const domain = email.split('@')[1];
+
+            // Check for personal email domains
+            if (PERSONAL_EMAIL_DOMAINS.includes(domain)) {
+                showFieldError(emailInput, emailError, 'Please use your business email address. Personal emails (Gmail, Yahoo, etc.) are not accepted.');
+                return false;
+            }
+
+            // Check for disposable email patterns
+            if (isDisposableEmail(domain)) {
+                showFieldError(emailInput, emailError, 'Disposable email addresses are not allowed');
+                return false;
+            }
+
+            // Check for duplicate bookings
+            if (hasDuplicateBooking(email)) {
+                showFieldError(emailInput, emailError, 'You already have a pending booking. Please check your email for the meeting details.');
+                return false;
+            }
+
+            // Check rate limiting
+            if (isRateLimited(email)) {
+                showFieldError(emailInput, emailError, 'Too many booking attempts. Please try again later.');
+                return false;
+            }
+
+            emailInput.classList.remove('error');
+            emailInput.classList.add('valid');
+            emailError.style.display = 'none';
+
+            // Trigger email verification
+            if (!emailVerified || email !== verificationEmail) {
+                sendVerificationCode(email);
+            }
+
+            return true;
+        }
+
+        // Check for disposable email patterns
+        function isDisposableEmail(domain) {
+            const disposablePatterns = [
+                /temp/i, /disposable/i, /throw/i, /fake/i, /trash/i,
+                /mailinator/i, /guerrilla/i, /10minute/i, /tempmail/i
+            ];
+            return disposablePatterns.some(pattern => pattern.test(domain));
+        }
+
+        // Check for duplicate bookings in local storage
+        function hasDuplicateBooking(email) {
+            const bookings = getStoredBookings();
+            const now = Date.now();
+            const oneWeekAgo = now - (7 * 24 * 60 * 60 * 1000);
+
+            // Clean old bookings
+            const recentBookings = bookings.filter(b => b.timestamp > oneWeekAgo);
+            localStorage.setItem(BOOKING_STORAGE_KEY, JSON.stringify(recentBookings));
+
+            // Check for existing booking with same email in the last week
+            return recentBookings.some(b => b.email === email);
+        }
+
+        // Rate limiting check
+        function isRateLimited(email) {
+            const bookings = getStoredBookings();
+            const oneHourAgo = Date.now() - (60 * 60 * 1000);
+
+            // Count attempts in the last hour
+            const recentAttempts = bookings.filter(b =>
+                b.email === email && b.timestamp > oneHourAgo
+            );
+
+            return recentAttempts.length >= 3;
+        }
+
+        // Get stored bookings
+        function getStoredBookings() {
+            try {
+                return JSON.parse(localStorage.getItem(BOOKING_STORAGE_KEY) || '[]');
+            } catch {
+                return [];
+            }
+        }
+
+        // Store a booking
+        function storeBooking(email, startTime) {
+            const bookings = getStoredBookings();
+            bookings.push({
+                email: email.toLowerCase(),
+                startTime,
+                timestamp: Date.now()
+            });
+            localStorage.setItem(BOOKING_STORAGE_KEY, JSON.stringify(bookings));
+        }
+
+        // Show field error
+        function showFieldError(input, errorEl, message) {
+            input.classList.add('error');
+            input.classList.remove('valid');
+            errorEl.innerHTML = `<i class="bi bi-exclamation-circle"></i> ${message}`;
+            errorEl.style.display = 'flex';
+        }
+
+        // Send verification code
+        async function sendVerificationCode(email) {
+            // Generate a 6-digit code
+            verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+            verificationEmail = email;
+
+            document.getElementById('verificationEmail').textContent = email;
+            emailVerificationSection.classList.add('visible');
+            verificationCodeInput.value = '';
+            verificationCodeInput.focus();
+
+            // Start resend cooldown
+            startResendCooldown();
+
+            // Send verification email via API
+            try {
+                await fetch(`${API_BASE}/api/send-verification`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email,
+                        code: verificationCode
+                    })
+                });
+            } catch (error) {
+                console.log('Verification email API not available, using client-side verification');
+                // For demo purposes, we'll show the code in console
+                console.log('Verification code:', verificationCode);
+            }
+        }
+
+        // Start resend cooldown
+        function startResendCooldown() {
+            resendCooldown = 60;
+            resendLink.classList.add('disabled');
+
+            const interval = setInterval(() => {
+                resendCooldown--;
+                if (resendCooldown > 0) {
+                    resendLink.textContent = `Resend code (${resendCooldown}s)`;
+                } else {
+                    resendLink.textContent = 'Resend code';
+                    resendLink.classList.remove('disabled');
+                    clearInterval(interval);
+                }
+            }, 1000);
+        }
+
+        // Verify code
+        function verifyCode() {
+            const enteredCode = verificationCodeInput.value.trim();
+
+            if (enteredCode === verificationCode) {
+                emailVerified = true;
+                emailVerificationSection.innerHTML = `
+                    <p style="color: #166534; margin: 0;">
+                        <i class="bi bi-check-circle-fill"></i> Email verified successfully!
+                    </p>
+                `;
+                updateSubmitButton();
+            } else {
+                verificationCodeInput.classList.add('error');
+                setTimeout(() => verificationCodeInput.classList.remove('error'), 1000);
+            }
+        }
+
+        // Update submit button state
+        function updateSubmitButton() {
+            const name = nameInput.value.trim();
+            const email = emailInput.value.trim();
+
+            if (name && email && emailVerified && selectedDate && selectedTime) {
+                submitBtn.disabled = false;
+            } else {
+                submitBtn.disabled = true;
+            }
+        }
+
+        // Fetch available dates from API
+        async function fetchAvailableDates() {
+            const year = currentMonth.getFullYear();
+            const month = currentMonth.getMonth() + 1; // API expects 1-12
+
+            // Show loading state
+            calendarGrid.innerHTML = '<div style="grid-column: span 7; text-align: center; padding: 40px; color: var(--text-secondary);"><div class="spinner" style="margin: 0 auto 12px; border-color: var(--border); border-top-color: var(--accent);"></div>Loading availability...</div>';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/available-dates?month=${month}&year=${year}&duration=${selectedDuration}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    availableDates = data.availableDates || [];
+                } else {
+                    availableDates = [];
+                    console.error('Failed to fetch availability:', data.error);
+                }
+            } catch (error) {
+                console.error('Error fetching available dates:', error);
+                availableDates = [];
+            }
+
+            renderCalendar();
         }
 
         // Render Calendar
@@ -882,12 +1330,22 @@
                 const date = new Date(year, month, day);
                 date.setHours(0, 0, 0, 0);
 
+                // Format date as YYYY-MM-DD for comparison with API response
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
                 let classes = 'calendar-day';
 
+                // Check if date is in the past
                 if (date < today) {
                     classes += ' disabled';
-                } else {
+                }
+                // Check if date has availability from API
+                else if (availableDates.includes(dateStr)) {
                     classes += ' available';
+                }
+                // Future date but no availability
+                else {
+                    classes += ' disabled';
                 }
 
                 if (date.getTime() === today.getTime()) {
@@ -898,7 +1356,7 @@
                     classes += ' selected';
                 }
 
-                html += `<div class="${classes}" data-date="${date.toISOString()}">${day}</div>`;
+                html += `<div class="${classes}" data-date="${date.toISOString()}" data-datestr="${dateStr}">${day}</div>`;
             }
 
             // Next month days
@@ -910,7 +1368,7 @@
 
             calendarGrid.innerHTML = html;
 
-            // Add click handlers to days
+            // Add click handlers to available days only
             calendarGrid.querySelectorAll('.calendar-day.available:not(.disabled)').forEach(dayEl => {
                 dayEl.addEventListener('click', () => {
                     // Remove previous selection
@@ -921,55 +1379,59 @@
                     selectedTime = null;
                     formSection.classList.remove('visible');
                     resultMessage.classList.remove('visible');
-                    renderTimeSlots();
+                    fetchTimeSlots(dayEl.dataset.datestr);
                 });
             });
+
+            // Show message if no dates available
+            if (availableDates.length === 0) {
+                noDateMessage.innerHTML = `
+                    <i class="bi bi-calendar-x"></i>
+                    <p>No availability this month.<br>Try navigating to a different month.</p>
+                `;
+                noDateMessage.style.display = 'block';
+            } else {
+                noDateMessage.innerHTML = `
+                    <i class="bi bi-calendar3"></i>
+                    <p>Select an available date to view times</p>
+                `;
+                noDateMessage.style.display = 'block';
+            }
         }
 
-        // Render Time Slots
-        function renderTimeSlots() {
-            if (!selectedDate) return;
-
+        // Fetch time slots for a specific date from API
+        async function fetchTimeSlots(dateStr) {
             noDateMessage.style.display = 'none';
             timeSection.style.display = 'block';
 
-            // Format selected date
+            // Format selected date display
             const options = { weekday: 'long', month: 'long', day: 'numeric' };
             document.getElementById('selectedDateDisplay').textContent = selectedDate.toLocaleDateString('en-US', options);
 
-            // Generate time slots (9 AM to 6 PM)
-            const slots = [];
-            const now = new Date();
-            const isToday = selectedDate.toDateString() === now.toDateString();
+            // Show loading
+            timeSlotsEl.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--text-secondary);"><div class="spinner" style="margin: 0 auto 12px; border-color: var(--border); border-top-color: var(--accent);"></div>Loading times...</div>';
 
-            for (let hour = 9; hour < 18; hour++) {
-                for (let min = 0; min < 60; min += 30) {
-                    // Skip times that have passed today
-                    if (isToday) {
-                        const slotTime = new Date(selectedDate);
-                        slotTime.setHours(hour, min, 0, 0);
-                        if (slotTime <= now) continue;
-                    }
+            try {
+                const response = await fetch(`${API_BASE}/api/availability?date=${dateStr}&duration=${selectedDuration}`);
+                const data = await response.json();
 
-                    // Skip if slot would end after 6 PM
-                    const endHour = hour + Math.floor((min + selectedDuration) / 60);
-                    const endMin = (min + selectedDuration) % 60;
-                    if (endHour > 18 || (endHour === 18 && endMin > 0)) continue;
-
-                    const timeStr = formatTime(hour, min);
-                    slots.push({ hour, min, display: timeStr });
+                if (data.success && data.availableSlots && data.availableSlots.length > 0) {
+                    availableSlots = data.availableSlots;
+                    renderTimeSlotsFromAPI();
+                } else {
+                    timeSlotsEl.innerHTML = '<div class="no-slots"><i class="bi bi-emoji-frown"></i><p>No available times for this day</p></div>';
                 }
+            } catch (error) {
+                console.error('Error fetching time slots:', error);
+                timeSlotsEl.innerHTML = '<div class="no-slots"><i class="bi bi-exclamation-circle"></i><p>Failed to load times. Please try again.</p></div>';
             }
+        }
 
-            if (slots.length === 0) {
-                timeSlotsEl.innerHTML = '<div class="no-slots"><i class="bi bi-emoji-frown"></i><p>No available times for this day</p></div>';
-                return;
-            }
-
+        // Render time slots from API response
+        function renderTimeSlotsFromAPI() {
             let html = '';
-            slots.forEach(slot => {
-                const isSelected = selectedTime && selectedTime.hour === slot.hour && selectedTime.min === slot.min;
-                html += `<div class="time-slot ${isSelected ? 'selected' : ''}" data-hour="${slot.hour}" data-min="${slot.min}">${slot.display}</div>`;
+            availableSlots.forEach(slot => {
+                html += `<div class="time-slot" data-start="${slot.start}" data-end="${slot.end}">${slot.display}</div>`;
             });
 
             timeSlotsEl.innerHTML = html;
@@ -980,9 +1442,12 @@
                     timeSlotsEl.querySelectorAll('.time-slot').forEach(s => s.classList.remove('selected'));
                     slotEl.classList.add('selected');
 
+                    const startTime = new Date(slotEl.dataset.start);
                     selectedTime = {
-                        hour: parseInt(slotEl.dataset.hour),
-                        min: parseInt(slotEl.dataset.min)
+                        hour: startTime.getHours(),
+                        min: startTime.getMinutes(),
+                        isoStart: slotEl.dataset.start,
+                        isoEnd: slotEl.dataset.end
                     };
 
                     showBookingForm();
@@ -1013,20 +1478,45 @@
             e.preventDefault();
 
             const name = document.getElementById('name').value.trim();
-            const email = document.getElementById('email').value.trim();
+            const email = document.getElementById('email').value.trim().toLowerCase();
             const description = document.getElementById('description').value.trim();
 
-            if (!name || !email) {
-                showResult(false, 'Missing Information', 'Please fill in your name and email.');
+            // Validate all fields
+            if (!validateName() || !name) {
+                showResult(false, 'Invalid Name', 'Please enter a valid name.');
                 return;
             }
 
-            // Create start and end times
-            const startTime = new Date(selectedDate);
-            startTime.setHours(selectedTime.hour, selectedTime.min, 0, 0);
+            if (!email) {
+                showResult(false, 'Missing Email', 'Please enter your email address.');
+                return;
+            }
 
-            const endTime = new Date(startTime);
-            endTime.setMinutes(endTime.getMinutes() + selectedDuration);
+            // Check if email is verified
+            if (!emailVerified) {
+                showResult(false, 'Email Not Verified', 'Please verify your email address before booking.');
+                return;
+            }
+
+            // Double-check for duplicates (in case localStorage was cleared)
+            if (hasDuplicateBooking(email)) {
+                showResult(false, 'Duplicate Booking', 'You already have a booking this week. Please check your email for meeting details.');
+                return;
+            }
+
+            // Use ISO times from API if available, otherwise calculate
+            let startTimeISO, endTimeISO;
+            if (selectedTime.isoStart && selectedTime.isoEnd) {
+                startTimeISO = selectedTime.isoStart;
+                endTimeISO = selectedTime.isoEnd;
+            } else {
+                const startTime = new Date(selectedDate);
+                startTime.setHours(selectedTime.hour, selectedTime.min, 0, 0);
+                const endTime = new Date(startTime);
+                endTime.setMinutes(endTime.getMinutes() + selectedDuration);
+                startTimeISO = startTime.toISOString();
+                endTimeISO = endTime.toISOString();
+            }
 
             setLoading(true);
 
@@ -1037,19 +1527,33 @@
                     body: JSON.stringify({
                         name,
                         email,
-                        startTime: startTime.toISOString(),
-                        endTime: endTime.toISOString(),
+                        startTime: startTimeISO,
+                        endTime: endTimeISO,
                         description: description || `Consultation with ${name}`,
-                        duration: selectedDuration
+                        duration: selectedDuration,
+                        verified: true  // Flag that email was verified
                     })
                 });
 
                 const data = await response.json();
 
                 if (data.success) {
+                    // Store the booking to prevent duplicates
+                    storeBooking(email, startTimeISO);
+
                     showResult(true, 'Meeting Booked!', `A calendar invite has been sent to ${email}`, data);
                     bookingForm.reset();
+
+                    // Reset verification state
+                    emailVerified = false;
+                    verificationCode = null;
+                    verificationEmail = null;
+                    emailVerificationSection.classList.remove('visible');
                 } else {
+                    // Check for duplicate booking error from server
+                    if (data.error && data.error.includes('duplicate')) {
+                        storeBooking(email, startTimeISO); // Store to prevent retry
+                    }
                     showResult(false, 'Booking Failed', data.error || 'Please try again.');
                 }
             } catch (error) {
