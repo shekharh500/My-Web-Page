@@ -142,26 +142,52 @@ function createOAuth2Client() {
     return new google.auth.OAuth2(CLIENT_ID, CLIENT_SECRET, REDIRECT_URI);
 }
 
-// Load owner tokens from file
+// In-memory token cache (for Vercel serverless)
+let cachedTokens = null;
+
+// Load owner tokens (from env var for Vercel, file for local)
 function loadOwnerTokens() {
+    // First check in-memory cache
+    if (cachedTokens) {
+        return cachedTokens;
+    }
+
+    // Check environment variable (for Vercel)
+    if (process.env.GOOGLE_TOKENS) {
+        try {
+            cachedTokens = JSON.parse(process.env.GOOGLE_TOKENS);
+            return cachedTokens;
+        } catch (error) {
+            console.error('Error parsing GOOGLE_TOKENS env var:', error);
+        }
+    }
+
+    // Fall back to file (for local development)
     try {
         if (fs.existsSync(TOKENS_FILE)) {
             const data = fs.readFileSync(TOKENS_FILE, 'utf8');
-            return JSON.parse(data);
+            cachedTokens = JSON.parse(data);
+            return cachedTokens;
         }
     } catch (error) {
-        console.error('Error loading tokens:', error);
+        console.error('Error loading tokens from file:', error);
     }
     return null;
 }
 
-// Save owner tokens to file
+// Save owner tokens
 function saveOwnerTokens(tokens) {
+    // Always update cache
+    cachedTokens = tokens;
+
+    // Try to save to file (works locally, fails silently on Vercel)
     try {
         fs.writeFileSync(TOKENS_FILE, JSON.stringify(tokens, null, 2));
-        console.log('Owner tokens saved successfully');
+        console.log('Owner tokens saved to file');
     } catch (error) {
-        console.error('Error saving tokens:', error);
+        // On Vercel, file write fails - that's expected
+        // The token will be shown to user to save as env var
+        console.log('Could not save to file (expected on Vercel):', error.message);
     }
 }
 
@@ -312,15 +338,43 @@ app.get('/auth/callback', async (req, res) => {
         const { tokens } = await oauth2Client.getToken(code);
         saveOwnerTokens(tokens);
 
-        res.send(`
-            <html>
-                <body style="font-family: sans-serif; padding: 40px; text-align: center;">
-                    <h1 style="color: green;">Success!</h1>
-                    <p>Your Google Calendar is now connected.</p>
-                    <p><a href="${FRONTEND_URL}">${FRONTEND_URL}</a></p>
-                </body>
-            </html>
-        `);
+        // Check if we're on Vercel (read-only filesystem)
+        const isVercel = process.env.VERCEL === '1';
+        const tokenJson = JSON.stringify(tokens);
+
+        if (isVercel) {
+            // Show token for manual env var setup on Vercel
+            res.send(`
+                <html>
+                    <body style="font-family: sans-serif; padding: 40px; max-width: 800px; margin: 0 auto;">
+                        <h1 style="color: green;">✓ Authentication Successful!</h1>
+                        <p><strong>Important:</strong> Vercel has a read-only filesystem. You need to save the token as an environment variable.</p>
+                        <h3>Step 1: Copy this token:</h3>
+                        <textarea id="token" style="width: 100%; height: 150px; font-family: monospace; font-size: 12px;" readonly>${tokenJson}</textarea>
+                        <button onclick="navigator.clipboard.writeText(document.getElementById('token').value); this.textContent='Copied!'" style="margin-top: 10px; padding: 10px 20px; cursor: pointer;">Copy Token</button>
+                        <h3>Step 2: Add to Vercel</h3>
+                        <ol>
+                            <li>Go to your <a href="https://vercel.com" target="_blank">Vercel Dashboard</a></li>
+                            <li>Select your project → Settings → Environment Variables</li>
+                            <li>Add new variable: <code>GOOGLE_TOKENS</code></li>
+                            <li>Paste the token as the value</li>
+                            <li>Click Save and Redeploy</li>
+                        </ol>
+                        <p><a href="${FRONTEND_URL}">Go to Scheduler</a></p>
+                    </body>
+                </html>
+            `);
+        } else {
+            res.send(`
+                <html>
+                    <body style="font-family: sans-serif; padding: 40px; text-align: center;">
+                        <h1 style="color: green;">Success!</h1>
+                        <p>Your Google Calendar is now connected.</p>
+                        <p><a href="${FRONTEND_URL}">${FRONTEND_URL}</a></p>
+                    </body>
+                </html>
+            `);
+        }
     } catch (error) {
         console.error('Token exchange error:', error);
         res.send(`<html><body><h1>Error</h1><p>${error.message}</p></body></html>`);
