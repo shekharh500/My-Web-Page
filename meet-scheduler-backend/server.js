@@ -764,6 +764,13 @@ app.post('/api/check-slot', async (req, res) => {
     }
 });
 
+// Blocked disposable email domains
+const BLOCKED_EMAIL_DOMAINS = [
+    'yopmail.com', 'tempmail.com', 'throwaway.email', 'guerrillamail.com',
+    'mailinator.com', '10minutemail.com', 'temp-mail.org', 'fakeinbox.com',
+    'trashmail.com', 'dispostable.com', 'maildrop.cc', 'getnada.com'
+];
+
 // Send OTP for email verification
 app.post('/api/send-otp', async (req, res) => {
     const { email } = req.body;
@@ -784,6 +791,15 @@ app.post('/api/send-otp', async (req, res) => {
     }
 
     const normalizedEmail = email.toLowerCase().trim();
+    const emailDomain = normalizedEmail.split('@')[1];
+
+    // Block disposable email domains
+    if (BLOCKED_EMAIL_DOMAINS.includes(emailDomain)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Please use a valid business or personal email address. Temporary email services are not allowed.'
+        });
+    }
 
     // Check if this email already has a future booking
     const existingBookings = loadBookings();
@@ -830,20 +846,33 @@ app.post('/api/send-otp', async (req, res) => {
 
         // Send OTP email via Gmail API
         const emailHtml = `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                <h2 style="color: #333;">Email Verification</h2>
-                <p>Your verification code for booking a meeting with AQBEE Innovations is:</p>
-                <div style="background-color: #f5f5f5; padding: 20px; text-align: center; margin: 20px 0;">
-                    <span style="font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #007bff;">${otp}</span>
+            <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
+                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center;">
+                    <h1 style="color: #ffffff; margin: 0; font-size: 24px;">AQBEE Innovations</h1>
                 </div>
-                <p>This code will expire in ${OTP_EXPIRY_MINUTES} minutes.</p>
-                <p style="color: #666; font-size: 12px;">If you didn't request this code, please ignore this email.</p>
+                <div style="padding: 40px 30px;">
+                    <h2 style="color: #333; margin: 0 0 20px 0; font-size: 20px;">Verify Your Email</h2>
+                    <p style="color: #555; font-size: 15px; line-height: 1.6; margin: 0 0 25px 0;">
+                        You're one step away from scheduling your meeting. Use the verification code below to confirm your email address.
+                    </p>
+                    <div style="background: #f8f9fa; border: 2px dashed #667eea; border-radius: 12px; padding: 25px; text-align: center; margin: 25px 0;">
+                        <span style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #667eea; font-family: 'Courier New', monospace;">${otp}</span>
+                    </div>
+                    <p style="color: #888; font-size: 13px; margin: 20px 0 0 0;">
+                        This code expires in <strong>${OTP_EXPIRY_MINUTES} minutes</strong>.
+                    </p>
+                </div>
+                <div style="background: #f8f9fa; padding: 20px 30px; border-top: 1px solid #eee;">
+                    <p style="color: #999; font-size: 12px; margin: 0; text-align: center;">
+                        If you didn't request this code, you can safely ignore this email.
+                    </p>
+                </div>
             </div>
         `;
 
         await sendEmailViaGmailAPI(
             normalizedEmail,
-            'Your Meeting Booking Verification Code',
+            'Your Verification Code - AQBEE Meeting',
             emailHtml
         );
 
