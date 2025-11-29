@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AQBEE Meet Scheduler | Book a Google Meet</title>
+    <meta name="description" content="Schedule Google Meet meetings instantly with AQBEE Innovations">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            margin: auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a73e8 0%, #4285f4 100%);
+            padding: 30px;
+            text-align: center;
+            color: white;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: white;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .logo-text {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        /* Connection Status */
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 24px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .status-checking {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
+        .status-connected {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-disconnected {
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-checking .status-dot {
+            background: #9ca3af;
+        }
+
+        .status-connected .status-dot {
+            background: #22c55e;
+        }
+
+        .status-disconnected .status-dot {
+            background: #ef4444;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Auth Section */
+        .auth-section {
+            text-align: center;
+        }
+
+        .auth-section p {
+            color: #6b7280;
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .btn-google {
+            background: linear-gradient(135deg, #34a853 0%, #1e8e3e 100%);
+            color: white;
+            box-shadow: 0 4px 14px rgba(52, 168, 83, 0.4);
+        }
+
+        .btn-google:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(52, 168, 83, 0.5);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1a73e8 0%, #4285f4 100%);
+            color: white;
+            box-shadow: 0 4px 14px rgba(26, 115, 232, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(26, 115, 232, 0.5);
+        }
+
+        .btn-primary:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-link {
+            background: #f3f4f6;
+            color: #374151;
+            padding: 12px 20px;
+            font-size: 14px;
+        }
+
+        .btn-link:hover {
+            background: #e5e7eb;
+        }
+
+        .btn-meet {
+            background: linear-gradient(135deg, #1a73e8 0%, #4285f4 100%);
+        }
+
+        .btn-calendar {
+            background: linear-gradient(135deg, #ea4335 0%, #fbbc04 100%);
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+
+        .form-group label .required {
+            color: #ef4444;
+        }
+
+        .form-group label .optional {
+            color: #9ca3af;
+            font-weight: 400;
+            font-size: 12px;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #1a73e8;
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .time-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        /* Result Section */
+        .result {
+            margin-top: 24px;
+            padding: 20px;
+            border-radius: 12px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .result-success {
+            background: linear-gradient(135deg, #dcfce7 0%, #d1fae5 100%);
+            border: 1px solid #86efac;
+        }
+
+        .result-success h3 {
+            color: #166534;
+            font-size: 16px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .result-error {
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+            border: 1px solid #fca5a5;
+        }
+
+        .result-error p {
+            color: #991b1b;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .result-links {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .result-links a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .result-links a:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+        }
+
+        .footer a {
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* Responsive */
+        @media (max-width: 520px) {
+            body {
+                padding: 16px;
+            }
+
+            .header {
+                padding: 24px 20px;
+            }
+
+            .content {
+                padding: 24px 20px;
+            }
+
+            .time-row {
+                grid-template-columns: 1fr;
+            }
+
+            .logo-text {
+                font-size: 20px;
+            }
+
+            .header h1 {
+                font-size: 18px;
+            }
+        }
+
+        /* Hidden utility */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Icons using SVG */
+        .icon {
+            width: 20px;
+            height: 20px;
+            display: inline-flex;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                    </div>
+                    <span class="logo-text">AQBEE</span>
+                </div>
+                <h1>Meet Scheduler</h1>
+                <p>Create Google Meet meetings instantly</p>
+            </div>
+
+            <div class="content">
+                <!-- Connection Status -->
+                <div id="statusBar" class="status-bar status-checking">
+                    <div class="status-dot"></div>
+                    <span id="statusText">Checking connection...</span>
+                </div>
+
+                <!-- Auth Section (shown when not connected) -->
+                <div id="authSection" class="auth-section hidden">
+                    <p>Connect your Google Calendar to create meetings with auto-generated Google Meet links. Your calendar data stays private and secure.</p>
+                    <a href="#" id="authBtn" class="btn btn-google">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C7.021,2,2.543,6.477,2.543,12s4.478,10,10.002,10c8.396,0,10.249-7.85,9.426-11.748L12.545,10.239z"/>
+                        </svg>
+                        Connect Google Calendar
+                    </a>
+                </div>
+
+                <!-- Booking Form (shown when connected) -->
+                <form id="bookingForm" class="hidden">
+                    <div class="form-group">
+                        <label>Meeting Title <span class="required">*</span></label>
+                        <input type="text" id="title" placeholder="e.g., Project Discussion" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Description <span class="optional">(optional)</span></label>
+                        <textarea id="description" placeholder="Add meeting agenda or notes..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Attendee Email <span class="optional">(optional)</span></label>
+                        <input type="email" id="attendeeEmail" placeholder="colleague@example.com">
+                    </div>
+
+                    <div class="time-row">
+                        <div class="form-group">
+                            <label>Start Time <span class="required">*</span></label>
+                            <input type="datetime-local" id="startTime" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>End Time <span class="required">*</span></label>
+                            <input type="datetime-local" id="endTime" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="btn btn-primary">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M15 10l5 5-5 5M4 4v7a4 4 0 0 0 4 4h12"/>
+                        </svg>
+                        Create Meeting
+                    </button>
+                </form>
+
+                <!-- Result Section -->
+                <div id="resultSection" class="hidden"></div>
+            </div>
+        </div>
+
+        <div class="footer">
+            Powered by <a href="https://aqbee.com" target="_blank" rel="noopener">AQBEE Innovations</a>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const API_BASE = 'https://aqbee-meet-scheduler.onrender.com';
+
+        // DOM Elements
+        const statusBar = document.getElementById('statusBar');
+        const statusText = document.getElementById('statusText');
+        const authSection = document.getElementById('authSection');
+        const authBtn = document.getElementById('authBtn');
+        const bookingForm = document.getElementById('bookingForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const resultSection = document.getElementById('resultSection');
+
+        // State
+        let isAuthenticated = false;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuthStatus();
+            setupEventListeners();
+            prefillDateTime();
+        });
+
+        // Check authentication status
+        async function checkAuthStatus() {
+            // First check URL params (OAuth redirect)
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('authenticated') === 'true') {
+                // Clean URL
+                window.history.replaceState({}, document.title, window.location.pathname);
+                setConnected();
+                return;
+            }
+
+            // Check with API
+            try {
+                const response = await fetch(`${API_BASE}/api/auth-status`, {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+
+                if (data.authenticated) {
+                    setConnected();
+                } else {
+                    setDisconnected();
+                }
+            } catch (error) {
+                console.error('Auth check failed:', error);
+                setDisconnected();
+            }
+        }
+
+        // Update UI for connected state
+        function setConnected() {
+            isAuthenticated = true;
+            statusBar.className = 'status-bar status-connected';
+            statusText.textContent = 'Google Calendar Connected';
+            authSection.classList.add('hidden');
+            bookingForm.classList.remove('hidden');
+        }
+
+        // Update UI for disconnected state
+        function setDisconnected() {
+            isAuthenticated = false;
+            statusBar.className = 'status-bar status-disconnected';
+            statusText.textContent = 'Not Connected';
+            authSection.classList.remove('hidden');
+            bookingForm.classList.add('hidden');
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Auth button
+            authBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                window.location.href = `${API_BASE}/auth/google`;
+            });
+
+            // Form submission
+            bookingForm.addEventListener('submit', handleFormSubmit);
+
+            // Update end time when start time changes
+            document.getElementById('startTime').addEventListener('change', (e) => {
+                const startTime = new Date(e.target.value);
+                const endTime = new Date(startTime.getTime() + 60 * 60 * 1000); // +1 hour
+                document.getElementById('endTime').value = formatDateTimeLocal(endTime);
+            });
+        }
+
+        // Prefill date/time fields
+        function prefillDateTime() {
+            const now = new Date();
+            // Round to next 30 minutes
+            const minutes = now.getMinutes();
+            const roundedMinutes = Math.ceil(minutes / 30) * 30;
+            now.setMinutes(roundedMinutes, 0, 0);
+
+            const startTime = now;
+            const endTime = new Date(startTime.getTime() + 60 * 60 * 1000); // +1 hour
+
+            document.getElementById('startTime').value = formatDateTimeLocal(startTime);
+            document.getElementById('endTime').value = formatDateTimeLocal(endTime);
+        }
+
+        // Format date for datetime-local input
+        function formatDateTimeLocal(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day}T${hours}:${minutes}`;
+        }
+
+        // Handle form submission
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+
+            // Get form values
+            const title = document.getElementById('title').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const attendeeEmail = document.getElementById('attendeeEmail').value.trim();
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+
+            // Validate
+            if (!title || !startTime || !endTime) {
+                showError('Please fill in all required fields.');
+                return;
+            }
+
+            if (new Date(startTime) >= new Date(endTime)) {
+                showError('End time must be after start time.');
+                return;
+            }
+
+            // Show loading state
+            setLoading(true);
+
+            try {
+                const response = await fetch(`${API_BASE}/api/schedule`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        title,
+                        description,
+                        startTime: new Date(startTime).toISOString(),
+                        endTime: new Date(endTime).toISOString(),
+                        attendeeEmail: attendeeEmail || undefined
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showSuccess(data.meetLink, data.htmlLink);
+                    // Reset form
+                    bookingForm.reset();
+                    prefillDateTime();
+                } else {
+                    showError(data.error || 'Failed to create meeting. Please try again.');
+                }
+            } catch (error) {
+                console.error('Schedule error:', error);
+                showError('Network error. Please check your connection and try again.');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Show loading state
+        function setLoading(loading) {
+            submitBtn.disabled = loading;
+            submitBtn.innerHTML = loading
+                ? '<div class="spinner"></div> Creating...'
+                : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M15 10l5 5-5 5M4 4v7a4 4 0 0 0 4 4h12"/>
+                   </svg> Create Meeting`;
+        }
+
+        // Show success result
+        function showSuccess(meetLink, calendarLink) {
+            resultSection.className = 'result result-success';
+            resultSection.classList.remove('hidden');
+            resultSection.innerHTML = `
+                <h3>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                    Meeting Created Successfully!
+                </h3>
+                <div class="result-links">
+                    <a href="${meetLink}" target="_blank" rel="noopener" class="btn-meet">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                        Join Google Meet
+                    </a>
+                    <a href="${calendarLink}" target="_blank" rel="noopener" class="btn-calendar">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        View in Calendar
+                    </a>
+                </div>
+            `;
+        }
+
+        // Show error result
+        function showError(message) {
+            resultSection.className = 'result result-error';
+            resultSection.classList.remove('hidden');
+            resultSection.innerHTML = `
+                <p>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="15" y1="9" x2="9" y2="15"></line>
+                        <line x1="9" y1="9" x2="15" y2="15"></line>
+                    </svg>
+                    ${message}
+                </p>
+            `;
+        }
+    </script>
+</body>
+</html>
