@@ -771,6 +771,9 @@ const BLOCKED_EMAIL_DOMAINS = [
     'trashmail.com', 'dispostable.com', 'maildrop.cc', 'getnada.com'
 ];
 
+// Test/demo emails that bypass duplicate booking check (for testing only)
+const TEST_EMAILS = ['shekharh500@gmail.com'];
+
 // Send OTP for email verification
 app.post('/api/send-otp', async (req, res) => {
     const { email } = req.body;
@@ -801,20 +804,22 @@ app.post('/api/send-otp', async (req, res) => {
         });
     }
 
-    // Check if this email already has a future booking
-    const existingBookings = loadBookings();
-    const now = new Date();
+    // Check if this email already has a future booking (skip for test emails)
+    if (!TEST_EMAILS.includes(normalizedEmail)) {
+        const existingBookings = loadBookings();
+        const now = new Date();
 
-    const hasFutureBooking = existingBookings.some(booking => {
-        const bookingStart = new Date(booking.startTime);
-        return booking.email.toLowerCase().trim() === normalizedEmail && bookingStart > now;
-    });
-
-    if (hasFutureBooking) {
-        return res.status(409).json({
-            success: false,
-            error: 'You already have an upcoming meeting scheduled. Only one future booking per email is allowed.'
+        const hasFutureBooking = existingBookings.some(booking => {
+            const bookingStart = new Date(booking.startTime);
+            return booking.email.toLowerCase().trim() === normalizedEmail && bookingStart > now;
         });
+
+        if (hasFutureBooking) {
+            return res.status(409).json({
+                success: false,
+                error: 'You already have an upcoming meeting scheduled. Only one future booking per email is allowed.'
+            });
+        }
     }
 
     // Rate limit OTP requests (max 3 per hour per email)
@@ -960,21 +965,24 @@ app.post('/api/book', async (req, res) => {
         });
     }
 
-    // Check if this email already has a future booking
-    const existingBookings = loadBookings();
-    const now = new Date();
+    // Check if this email already has a future booking (skip for test emails)
     const normalizedEmail = email.toLowerCase().trim();
 
-    const hasFutureBooking = existingBookings.some(booking => {
-        const bookingStart = new Date(booking.startTime);
-        return booking.email.toLowerCase().trim() === normalizedEmail && bookingStart > now;
-    });
+    if (!TEST_EMAILS.includes(normalizedEmail)) {
+        const existingBookings = loadBookings();
+        const now = new Date();
 
-    if (hasFutureBooking) {
-        return res.status(409).json({
-            success: false,
-            error: 'You already have an upcoming meeting scheduled. Only one future booking per email is allowed.'
+        const hasFutureBooking = existingBookings.some(booking => {
+            const bookingStart = new Date(booking.startTime);
+            return booking.email.toLowerCase().trim() === normalizedEmail && bookingStart > now;
         });
+
+        if (hasFutureBooking) {
+            return res.status(409).json({
+                success: false,
+                error: 'You already have an upcoming meeting scheduled. Only one future booking per email is allowed.'
+            });
+        }
     }
 
     // Verify that email has been verified via OTP
