@@ -891,8 +891,9 @@
                             <div class="field-error" id="nameError" style="display: none;"></div>
                         </div>
                         <div class="form-group">
-                            <label>Your Email *</label>
-                            <input type="email" id="email" placeholder="john@company.com" required>
+                            <label>Your Business Email *</label>
+                            <input type="email" id="email" placeholder="john@yourcompany.com" required>
+                            <div class="field-hint">Business email required (no Gmail, Yahoo, etc.)</div>
                             <div class="field-error" id="emailError" style="display: none;"></div>
                         </div>
 
@@ -1065,8 +1066,15 @@
         function validateEmail() {
             const email = emailInput.value.trim().toLowerCase();
 
-            // Basic email format validation
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            // Check for special characters like +, !, #, etc. in local part
+            const localPart = email.split('@')[0];
+            if (/[+!#$%^&*()={}|\\:";'<>?,/]/.test(localPart)) {
+                showFieldError(emailInput, emailError, 'Email cannot contain special characters like +, !, #, etc.');
+                return false;
+            }
+
+            // Basic email format validation (stricter - only allows alphanumeric, dots, underscores, hyphens)
+            const emailRegex = /^[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
             if (!emailRegex.test(email)) {
                 showFieldError(emailInput, emailError, 'Please enter a valid email address');
                 return false;
@@ -1074,6 +1082,12 @@
 
             // Extract domain
             const domain = email.split('@')[1];
+
+            // Check for personal email domains - only allow business emails
+            if (isPersonalEmail(domain)) {
+                showFieldError(emailInput, emailError, 'Please use your business email address (personal emails like Gmail, Yahoo, etc. are not allowed)');
+                return false;
+            }
 
             // Check for disposable email patterns
             if (isDisposableEmail(domain)) {
@@ -1100,11 +1114,29 @@
             return true;
         }
 
+        // Check for personal email domains
+        function isPersonalEmail(domain) {
+            const personalDomains = [
+                'gmail.com', 'yahoo.com', 'yahoo.co.in', 'yahoo.co.uk', 'yahoo.fr', 'yahoo.de',
+                'hotmail.com', 'hotmail.co.uk', 'outlook.com', 'outlook.in',
+                'live.com', 'live.co.uk', 'msn.com',
+                'aol.com', 'icloud.com', 'me.com', 'mac.com',
+                'protonmail.com', 'proton.me', 'pm.me',
+                'zoho.com', 'yandex.com', 'yandex.ru',
+                'mail.com', 'email.com', 'gmx.com', 'gmx.net',
+                'rediffmail.com', 'inbox.com', 'fastmail.com',
+                'tutanota.com', 'tutamail.com', 'tuta.io',
+                'hey.com', 'duck.com', 'mailfence.com'
+            ];
+            return personalDomains.includes(domain.toLowerCase());
+        }
+
         // Check for disposable email patterns
         function isDisposableEmail(domain) {
             const disposablePatterns = [
                 /temp/i, /disposable/i, /throw/i, /fake/i, /trash/i,
-                /mailinator/i, /guerrilla/i, /10minute/i, /tempmail/i
+                /mailinator/i, /guerrilla/i, /10minute/i, /tempmail/i,
+                /yopmail/i, /sharklasers/i, /grr\.la/i, /getairmail/i
             ];
             return disposablePatterns.some(pattern => pattern.test(domain));
         }
