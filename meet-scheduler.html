@@ -1985,8 +1985,10 @@
 
         // Format time
         function formatTime(hour, min) {
-            const period = hour >= 12 ? 'PM' : 'AM';
-            const displayHour = hour > 12 ? hour - 12 : hour === 0 ? 12 : hour;
+            // Handle 24:00 as midnight (12 AM)
+            const normalizedHour = hour === 24 ? 0 : hour;
+            const period = normalizedHour >= 12 ? 'PM' : 'AM';
+            const displayHour = normalizedHour > 12 ? normalizedHour - 12 : normalizedHour === 0 ? 12 : normalizedHour;
             return `${displayHour}:${min.toString().padStart(2, '0')} ${period}`;
         }
 
