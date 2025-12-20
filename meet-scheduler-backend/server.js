@@ -872,50 +872,48 @@ app.post('/api/send-otp', async (req, res) => {
 
         // Send OTP email via Gmail API
         const emailHtml = `
-            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);">
-                <!-- Header -->
-                <div style="background: #f8fafc; padding: 40px 30px; text-align: center;">
-                    <img src="https://himanshu-shekhar.com/aqbee-logo.png" alt="AQBEE Innovations" style="max-width: 240px; height: auto;">
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; background: #ffffff;">
+                <!-- Header with Logo -->
+                <div style="padding: 24px 24px 16px; text-align: center; border-bottom: 1px solid #eee;">
+                    <img src="https://himanshu-shekhar.com/aqbee-logo.png" alt="AQBEE Innovations" style="height: 40px; width: auto;">
                 </div>
 
-                <!-- Main Content -->
-                <div style="padding: 48px 40px;">
-                    <div style="text-align: center; margin-bottom: 32px;">
-                        <div style="width: 64px; height: 64px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center;">
-                            <span style="font-size: 28px;">&#128274;</span>
-                        </div>
-                        <h2 style="color: #1a1a2e; margin: 0 0 12px 0; font-size: 24px; font-weight: 600;">Verify Your Email</h2>
-                        <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0;">
-                            Enter this code to complete your meeting request
-                        </p>
+                <!-- OTP Section -->
+                <div style="padding: 32px 24px; text-align: center;">
+                    <p style="color: #64748b; font-size: 14px; margin: 0 0 16px;">Your verification code is</p>
+                    <div style="background: #f1f5f9; border-radius: 8px; padding: 16px 24px; display: inline-block;">
+                        <span style="font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #1e293b; font-family: monospace;">${otp}</span>
                     </div>
+                    <p style="color: #94a3b8; font-size: 12px; margin: 16px 0 0;">Expires in ${OTP_EXPIRY_MINUTES} minutes</p>
+                </div>
 
-                    <!-- OTP Code Box -->
-                    <div style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-radius: 16px; padding: 32px; text-align: center; margin: 32px 0; border: 1px solid #e2e8f0;">
-                        <p style="color: #64748b; font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; margin: 0 0 16px 0; font-weight: 600;">Your Verification Code</p>
-                        <div style="background: #ffffff; border-radius: 12px; padding: 20px 24px; display: inline-block; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
-                            <span style="font-size: 40px; font-weight: 700; letter-spacing: 12px; color: #1a1a2e; font-family: 'SF Mono', 'Roboto Mono', 'Courier New', monospace;">${otp}</span>
-                        </div>
-                        <p style="color: #ef4444; font-size: 13px; margin: 20px 0 0 0; font-weight: 500;">
-                            &#9200; Expires in ${OTP_EXPIRY_MINUTES} minutes
-                        </p>
-                    </div>
+                <!-- Divider -->
+                <div style="border-top: 1px solid #eee; margin: 0 24px;"></div>
 
-                    <!-- Security Notice -->
-                    <div style="background: #fefce8; border-radius: 12px; padding: 16px 20px; border-left: 4px solid #eab308;">
-                        <p style="color: #854d0e; font-size: 13px; margin: 0; line-height: 1.5;">
-                            <strong>Security Tip:</strong> Never share this code with anyone. We will never ask for your verification code.
-                        </p>
+                <!-- About Section -->
+                <div style="padding: 24px; text-align: center;">
+                    <p style="color: #1e293b; font-size: 14px; font-weight: 600; margin: 0 0 8px;">Himanshu Shekhar</p>
+                    <p style="color: #64748b; font-size: 12px; margin: 0 0 16px; line-height: 1.5;">
+                        Salesforce Solution Architect | 10x Certified<br>
+                        Enterprise Solutions & Marketing Cloud Expert
+                    </p>
+
+                    <!-- Links -->
+                    <div style="margin-top: 16px;">
+                        <a href="https://www.upwork.com/freelancers/~01d5d15e52e0e03bf2" style="color: #14a800; text-decoration: none; font-size: 11px; font-weight: 500; margin: 0 6px;">Upwork</a>
+                        <span style="color: #cbd5e1;">|</span>
+                        <a href="https://github.com/shekharh500" style="color: #333; text-decoration: none; font-size: 11px; font-weight: 500; margin: 0 6px;">GitHub</a>
+                        <span style="color: #cbd5e1;">|</span>
+                        <a href="https://www.linkedin.com/in/almost-himanshu-shekhar/" style="color: #0077b5; text-decoration: none; font-size: 11px; font-weight: 500; margin: 0 6px;">LinkedIn</a>
+                        <span style="color: #cbd5e1;">|</span>
+                        <a href="https://appexchange.salesforce.com/consulting" style="color: #00a1e0; text-decoration: none; font-size: 11px; font-weight: 500; margin: 0 6px;">AppExchange</a>
                     </div>
                 </div>
 
                 <!-- Footer -->
-                <div style="background: #f8fafc; padding: 24px 40px; border-top: 1px solid #e2e8f0;">
-                    <p style="color: #94a3b8; font-size: 12px; margin: 0 0 8px 0; text-align: center;">
-                        If you didn't request this code, you can safely ignore this email.
-                    </p>
-                    <p style="color: #cbd5e1; font-size: 11px; margin: 0; text-align: center;">
-                        &copy; ${new Date().getFullYear()} AQBEE Innovations. All rights reserved.
+                <div style="background: #f8fafc; padding: 16px 24px; text-align: center;">
+                    <p style="color: #94a3b8; font-size: 11px; margin: 0;">
+                        &copy; ${new Date().getFullYear()} AQBEE Innovations Pvt. Ltd.
                     </p>
                 </div>
             </div>
