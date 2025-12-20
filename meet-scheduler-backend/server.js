@@ -872,49 +872,35 @@ app.post('/api/send-otp', async (req, res) => {
 
         // Send OTP email via Gmail API
         const emailHtml = `
-            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; background: #ffffff;">
-                <!-- Header with Logo -->
-                <div style="padding: 24px 24px 16px; text-align: center; border-bottom: 1px solid #eee;">
-                    <img src="https://himanshu-shekhar.com/aqbee-logo.png" alt="AQBEE Innovations" style="height: 40px; width: auto;">
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 420px; margin: 0 auto; background: #fff;">
+                <div style="padding: 16px; text-align: center; border-bottom: 1px solid #eee;">
+                    <img src="https://himanshu-shekhar.com/aqbee-logo.png" alt="AQBEE Innovations" style="height: 32px; width: auto;">
                 </div>
-
-                <!-- OTP Section -->
-                <div style="padding: 32px 24px; text-align: center;">
-                    <p style="color: #64748b; font-size: 14px; margin: 0 0 16px;">Your verification code is</p>
-                    <div style="background: #f1f5f9; border-radius: 8px; padding: 16px 24px; display: inline-block;">
-                        <span style="font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #1e293b; font-family: monospace;">${otp}</span>
+                <div style="padding: 20px 16px; text-align: center;">
+                    <p style="color: #64748b; font-size: 13px; margin: 0 0 12px;">Your verification code is</p>
+                    <div style="background: #f1f5f9; border-radius: 6px; padding: 12px 20px; display: inline-block;">
+                        <span style="font-size: 28px; font-weight: 700; letter-spacing: 6px; color: #1e293b; font-family: monospace;">${otp}</span>
                     </div>
-                    <p style="color: #94a3b8; font-size: 12px; margin: 16px 0 0;">Expires in ${OTP_EXPIRY_MINUTES} minutes</p>
+                    <p style="color: #94a3b8; font-size: 11px; margin: 12px 0 0;">Expires in ${OTP_EXPIRY_MINUTES} minutes</p>
                 </div>
-
-                <!-- Divider -->
-                <div style="border-top: 1px solid #eee; margin: 0 24px;"></div>
-
-                <!-- About Section -->
-                <div style="padding: 24px; text-align: center;">
-                    <p style="color: #1e293b; font-size: 14px; font-weight: 600; margin: 0 0 8px;">Himanshu Shekhar</p>
-                    <p style="color: #64748b; font-size: 12px; margin: 0 0 16px; line-height: 1.5;">
-                        Salesforce Solution Architect | 10x Certified<br>
-                        Enterprise Solutions & Marketing Cloud Expert
+                <div style="border-top: 1px solid #eee; margin: 0 16px;"></div>
+                <div style="padding: 16px; text-align: center;">
+                    <p style="color: #1e293b; font-size: 13px; font-weight: 600; margin: 0 0 6px;">Himanshu Shekhar</p>
+                    <p style="color: #64748b; font-size: 11px; margin: 0 0 10px; line-height: 1.4;">
+                        Salesforce Architect & Developer with 7+ years building systems that scale. From complex integrations to AppExchange apps—clean, governor-limit-friendly code.
                     </p>
-
-                    <!-- Links -->
-                    <div style="margin-top: 16px;">
-                        <a href="https://www.upwork.com/freelancers/~01d5d15e52e0e03bf2" style="color: #14a800; text-decoration: none; font-size: 11px; font-weight: 500; margin: 0 6px;">Upwork</a>
-                        <span style="color: #cbd5e1;">|</span>
-                        <a href="https://github.com/shekharh500" style="color: #333; text-decoration: none; font-size: 11px; font-weight: 500; margin: 0 6px;">GitHub</a>
-                        <span style="color: #cbd5e1;">|</span>
-                        <a href="https://www.linkedin.com/in/almost-himanshu-shekhar/" style="color: #0077b5; text-decoration: none; font-size: 11px; font-weight: 500; margin: 0 6px;">LinkedIn</a>
-                        <span style="color: #cbd5e1;">|</span>
-                        <a href="https://appexchange.salesforce.com/consulting" style="color: #00a1e0; text-decoration: none; font-size: 11px; font-weight: 500; margin: 0 6px;">AppExchange</a>
+                    <div>
+                        <a href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" style="color: #14a800; text-decoration: none; font-size: 10px; font-weight: 500; margin: 0 4px;">Upwork</a>
+                        <span style="color: #ddd;">|</span>
+                        <a href="https://github.com/shekharh500" style="color: #333; text-decoration: none; font-size: 10px; font-weight: 500; margin: 0 4px;">GitHub</a>
+                        <span style="color: #ddd;">|</span>
+                        <a href="https://www.linkedin.com/in/shekharh500/" style="color: #0077b5; text-decoration: none; font-size: 10px; font-weight: 500; margin: 0 4px;">LinkedIn</a>
+                        <span style="color: #ddd;">|</span>
+                        <a href="https://appexchange.salesforce.com/appxConsultingListingDetail?listingId=50955f04-54da-4660-9ad1-a681333571da" style="color: #00a1e0; text-decoration: none; font-size: 10px; font-weight: 500; margin: 0 4px;">AppExchange</a>
                     </div>
                 </div>
-
-                <!-- Footer -->
-                <div style="background: #f8fafc; padding: 16px 24px; text-align: center;">
-                    <p style="color: #94a3b8; font-size: 11px; margin: 0;">
-                        &copy; ${new Date().getFullYear()} AQBEE Innovations Pvt. Ltd.
-                    </p>
+                <div style="background: #f8fafc; padding: 10px 16px; text-align: center;">
+                    <p style="color: #94a3b8; font-size: 10px; margin: 0;">&copy; ${new Date().getFullYear()} AQBEE Innovations Pvt. Ltd.</p>
                 </div>
             </div>
         `;
