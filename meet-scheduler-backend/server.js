@@ -294,8 +294,10 @@ function istToUTC(year, month, day, hours, minutes) {
 
 // Format time for display (IST)
 function formatTimeDisplay(hours, minutes) {
-    const displayHour = hours > 12 ? hours - 12 : (hours === 0 ? 12 : hours);
-    const period = hours >= 12 ? 'PM' : 'AM';
+    // Handle 24:00 as midnight (12 AM)
+    const normalizedHours = hours === 24 ? 0 : hours;
+    const displayHour = normalizedHours > 12 ? normalizedHours - 12 : (normalizedHours === 0 ? 12 : normalizedHours);
+    const period = normalizedHours >= 12 ? 'PM' : 'AM';
     return `${displayHour}:${minutes.toString().padStart(2, '0')} ${period}`;
 }
 
