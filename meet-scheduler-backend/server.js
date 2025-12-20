@@ -872,25 +872,50 @@ app.post('/api/send-otp', async (req, res) => {
 
         // Send OTP email via Gmail API
         const emailHtml = `
-            <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
-                <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center;">
-                    <h1 style="color: #ffffff; margin: 0; font-size: 24px;">AQBEE Innovations</h1>
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);">
+                <!-- Header -->
+                <div style="background: #f8fafc; padding: 40px 30px; text-align: center;">
+                    <img src="https://himanshu-shekhar.com/aqbee-logo.png" alt="AQBEE Innovations" style="max-width: 240px; height: auto;">
                 </div>
-                <div style="padding: 40px 30px;">
-                    <h2 style="color: #333; margin: 0 0 20px 0; font-size: 20px;">Verify Your Email</h2>
-                    <p style="color: #555; font-size: 15px; line-height: 1.6; margin: 0 0 25px 0;">
-                        You're one step away from scheduling your meeting. Use the verification code below to confirm your email address.
-                    </p>
-                    <div style="background: #f8f9fa; border: 2px dashed #667eea; border-radius: 12px; padding: 25px; text-align: center; margin: 25px 0;">
-                        <span style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #667eea; font-family: 'Courier New', monospace;">${otp}</span>
+
+                <!-- Main Content -->
+                <div style="padding: 48px 40px;">
+                    <div style="text-align: center; margin-bottom: 32px;">
+                        <div style="width: 64px; height: 64px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center;">
+                            <span style="font-size: 28px;">&#128274;</span>
+                        </div>
+                        <h2 style="color: #1a1a2e; margin: 0 0 12px 0; font-size: 24px; font-weight: 600;">Verify Your Email</h2>
+                        <p style="color: #6b7280; font-size: 15px; line-height: 1.6; margin: 0;">
+                            Enter this code to complete your meeting request
+                        </p>
                     </div>
-                    <p style="color: #888; font-size: 13px; margin: 20px 0 0 0;">
-                        This code expires in <strong>${OTP_EXPIRY_MINUTES} minutes</strong>.
-                    </p>
+
+                    <!-- OTP Code Box -->
+                    <div style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-radius: 16px; padding: 32px; text-align: center; margin: 32px 0; border: 1px solid #e2e8f0;">
+                        <p style="color: #64748b; font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; margin: 0 0 16px 0; font-weight: 600;">Your Verification Code</p>
+                        <div style="background: #ffffff; border-radius: 12px; padding: 20px 24px; display: inline-block; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+                            <span style="font-size: 40px; font-weight: 700; letter-spacing: 12px; color: #1a1a2e; font-family: 'SF Mono', 'Roboto Mono', 'Courier New', monospace;">${otp}</span>
+                        </div>
+                        <p style="color: #ef4444; font-size: 13px; margin: 20px 0 0 0; font-weight: 500;">
+                            &#9200; Expires in ${OTP_EXPIRY_MINUTES} minutes
+                        </p>
+                    </div>
+
+                    <!-- Security Notice -->
+                    <div style="background: #fefce8; border-radius: 12px; padding: 16px 20px; border-left: 4px solid #eab308;">
+                        <p style="color: #854d0e; font-size: 13px; margin: 0; line-height: 1.5;">
+                            <strong>Security Tip:</strong> Never share this code with anyone. We will never ask for your verification code.
+                        </p>
+                    </div>
                 </div>
-                <div style="background: #f8f9fa; padding: 20px 30px; border-top: 1px solid #eee;">
-                    <p style="color: #999; font-size: 12px; margin: 0; text-align: center;">
+
+                <!-- Footer -->
+                <div style="background: #f8fafc; padding: 24px 40px; border-top: 1px solid #e2e8f0;">
+                    <p style="color: #94a3b8; font-size: 12px; margin: 0 0 8px 0; text-align: center;">
                         If you didn't request this code, you can safely ignore this email.
+                    </p>
+                    <p style="color: #cbd5e1; font-size: 11px; margin: 0; text-align: center;">
+                        &copy; ${new Date().getFullYear()} AQBEE Innovations. All rights reserved.
                     </p>
                 </div>
             </div>
