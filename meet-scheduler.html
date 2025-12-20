@@ -1177,49 +1177,27 @@
         function setupBackLink() {
             const backLink = document.getElementById('backToProfileLink');
             const backLinkText = document.getElementById('backLinkText');
-            const referrer = document.referrer;
 
             // Define the redirect URLs for each source
+            const defaultUrl = 'https://himanshu-shekhar.com/';
             const profileUrl = 'https://himanshu-shekhar.com/MyProfile3p6r9o/';
             const upworkUrl = 'https://himanshu-shekhar.com/upwork3u6p9w/';
 
-            // Check URL parameter first (allows explicit source tracking)
+            // Check URL parameter for source
             const urlParams = new URLSearchParams(window.location.search);
             const source = urlParams.get('source');
 
             if (source === 'upwork') {
-                // Came from Upwork page on your site
+                // Came from Upwork page
                 backLink.href = upworkUrl;
-                backLinkText.textContent = 'Back to Profile';
             } else if (source === 'profile') {
                 // Came from profile page
                 backLink.href = profileUrl;
-                backLinkText.textContent = 'Back to Profile';
-            } else if (referrer) {
-                // Check referrer if no explicit source parameter
-                try {
-                    const referrerUrl = new URL(referrer);
-                    const referrerPath = referrerUrl.pathname.toLowerCase();
-
-                    if (referrerPath.includes('upwork')) {
-                        // Came from upwork page on your site
-                        backLink.href = upworkUrl;
-                        backLinkText.textContent = 'Back to Profile';
-                    } else {
-                        // Came from profile page or other
-                        backLink.href = profileUrl;
-                        backLinkText.textContent = 'Back to Profile';
-                    }
-                } catch (e) {
-                    // Invalid referrer URL, keep default profile link
-                    backLink.href = profileUrl;
-                    backLinkText.textContent = 'Back to Profile';
-                }
             } else {
-                // No referrer (direct visit) - default to profile page
-                backLink.href = profileUrl;
-                backLinkText.textContent = 'Back to Profile';
+                // No source parameter - redirect to main site
+                backLink.href = defaultUrl;
             }
+            backLinkText.textContent = 'Back to Profile';
         }
 
         // Setup Event Listeners
