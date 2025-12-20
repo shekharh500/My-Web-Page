@@ -25,21 +25,21 @@ const OWNER_NAME = process.env.OWNER_NAME || 'Himanshu Shekhar';
 const SCHEDULING_CONFIG = {
     maxDaysInAdvance: 15,      // Maximum 15 days in advance
     minHoursNotice: 4,         // Minimum 4 hours before appointment
-    meetingDuration: 45,       // 45 minutes per meeting
-    slotInterval: 45,          // Generate slots every 45 minutes
+    meetingDuration: 30,       // 45 minutes per meeting
+    slotInterval: 30,          // Generate slots every 45 minutes
     timezone: 'Asia/Kolkata'   // IST timezone
 };
 
 // Working hours configuration (IST)
 // This will be used as fallback if calendar settings can't be fetched
 const DEFAULT_WORKING_HOURS = {
-    0: { start: '14:00', end: '23:00' },  // Sunday: 2 PM - 11 PM
-    1: { start: '16:15', end: '23:00' },  // Monday: 4:15 PM - 11 PM
-    2: { start: '16:15', end: '23:00' },  // Tuesday
-    3: { start: '16:15', end: '23:00' },  // Wednesday
-    4: { start: '16:15', end: '23:00' },  // Thursday
-    5: { start: '16:15', end: '23:00' },  // Friday
-    6: { start: '16:15', end: '23:00' }   // Saturday
+    0: { start: '10:00', end: '24:00' },  // Sunday: 2 PM - 11 PM
+    1: { start: '10:00', end: '24:00' },  // Monday: 4:15 PM - 11 PM
+    2: { start: '10:00', end: '24:00' },  // Tuesday
+    3: { start: '10:00', end: '24:00' },  // Wednesday
+    4: { start: '10:00', end: '24:00' },  // Thursday
+    5: { start: '10:00', end: '24:00' },  // Friday
+    6: { start: '10:00', end: '24:00' }   // Saturday
 };
 
 // OTP Storage (in-memory with expiration)
