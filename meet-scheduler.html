@@ -947,9 +947,9 @@
                     <p>Salesforce Solution Architect</p>
                 </div>
             </a>
-            <a href="https://himanshu-shekhar.com/MyProfile3p6r9o" class="back-link">
+            <a href="https://himanshu-shekhar.com/MyProfile3p6r9o" class="back-link" id="backToProfileLink">
                 <i class="bi bi-arrow-left"></i>
-                Back to Profile
+                <span id="backLinkText">Back to Profile</span>
             </a>
         </div>
     </header>
@@ -1167,10 +1167,63 @@
 
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
+            setupBackLink(); // Setup smart back link based on referrer
             setupEventListeners();
             setupValidation();
             fetchAvailableDates(); // Fetch real availability from API
         });
+
+        // Setup smart back link based on where user came from
+        function setupBackLink() {
+            const backLink = document.getElementById('backToProfileLink');
+            const backLinkText = document.getElementById('backLinkText');
+            const referrer = document.referrer;
+            const profileUrl = 'https://himanshu-shekhar.com/MyProfile3p6r9o';
+
+            // Check URL parameter first (allows explicit source tracking)
+            const urlParams = new URLSearchParams(window.location.search);
+            const source = urlParams.get('source');
+
+            if (source === 'upwork') {
+                // Came from Upwork via explicit parameter
+                backLink.href = 'https://www.upwork.com/freelancers/~01d5d15e52e0e03bf2';
+                backLinkText.textContent = 'Back to Upwork';
+            } else if (source === 'profile') {
+                // Came from profile page via explicit parameter
+                backLink.href = profileUrl;
+                backLinkText.textContent = 'Back to Profile';
+            } else if (referrer) {
+                // Check referrer if no explicit source parameter
+                try {
+                    const referrerUrl = new URL(referrer);
+                    const referrerHost = referrerUrl.hostname.toLowerCase();
+
+                    if (referrerHost.includes('upwork.com')) {
+                        // Came from Upwork
+                        backLink.href = referrer; // Go back to the exact Upwork page they came from
+                        backLinkText.textContent = 'Back to Upwork';
+                    } else if (referrerHost.includes('himanshu-shekhar.com') ||
+                               referrerHost.includes('my-web-page') ||
+                               referrerHost.includes('localhost')) {
+                        // Came from profile page or local development
+                        backLink.href = profileUrl;
+                        backLinkText.textContent = 'Back to Profile';
+                    } else {
+                        // Came from other external source - use browser back
+                        backLink.href = referrer;
+                        backLinkText.textContent = 'Go Back';
+                    }
+                } catch (e) {
+                    // Invalid referrer URL, keep default profile link
+                    backLink.href = profileUrl;
+                    backLinkText.textContent = 'Back to Profile';
+                }
+            } else {
+                // No referrer (direct visit) - default to profile page
+                backLink.href = profileUrl;
+                backLinkText.textContent = 'Back to Profile';
+            }
+        }
 
         // Setup Event Listeners
         function setupEventListeners() {
