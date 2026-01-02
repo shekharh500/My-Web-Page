@@ -940,7 +940,7 @@
     <!-- Header -->
     <header class="header">
         <div class="header-content">
-            <a href="https://himanshu-shekhar.com/MyProfile3p6r9o" class="brand">
+            <a href="https://himanshu-shekhar.com/MyProfile3p6r9o" class="brand" id="brandLink">
                 <div class="brand-avatar">HS</div>
                 <div class="brand-info">
                     <h1>Himanshu Shekhar</h1>
@@ -1177,6 +1177,7 @@
         function setupBackLink() {
             const backLink = document.getElementById('backToProfileLink');
             const backLinkText = document.getElementById('backLinkText');
+            const brandLink = document.getElementById('brandLink');
 
             // Define the redirect URLs for each source
             const defaultUrl = 'https://himanshu-shekhar.com/';
@@ -1187,16 +1188,18 @@
             const urlParams = new URLSearchParams(window.location.search);
             const source = urlParams.get('source');
 
+            let targetUrl = defaultUrl;
             if (source === 'upwork') {
                 // Came from Upwork page
-                backLink.href = upworkUrl;
+                targetUrl = upworkUrl;
             } else if (source === 'profile') {
                 // Came from profile page
-                backLink.href = profileUrl;
-            } else {
-                // No source parameter - redirect to main site
-                backLink.href = defaultUrl;
+                targetUrl = profileUrl;
             }
+
+            // Apply same URL to both brand link and back link
+            backLink.href = targetUrl;
+            brandLink.href = targetUrl;
             backLinkText.textContent = 'Back to Profile';
         }
 
