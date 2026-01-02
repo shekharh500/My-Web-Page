@@ -103,17 +103,25 @@
 
         /* Main Container */
         .main-container {
-            max-width: 1200px;
+            max-width: 1600px;
             margin: 0 auto;
-            padding: 40px 24px;
+            padding: 40px 48px;
             display: grid;
-            grid-template-columns: 280px 1fr 320px;
-            gap: 24px;
+            grid-template-columns: 340px 1fr 360px;
+            gap: 32px;
+        }
+
+        @media (max-width: 1400px) {
+            .main-container {
+                max-width: 1400px;
+                padding: 40px 32px;
+                grid-template-columns: 320px 1fr 340px;
+            }
         }
 
         @media (max-width: 1100px) {
             .main-container {
-                grid-template-columns: 280px 1fr;
+                grid-template-columns: 300px 1fr;
             }
             .right-panel {
                 grid-column: span 2;
