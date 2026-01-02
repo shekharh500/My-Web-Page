@@ -263,6 +263,26 @@
             font-weight: 500;
         }
 
+        /* Certifications List */
+        .cert-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .cert-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .cert-item i {
+            color: #10b981;
+            font-size: 14px;
+        }
+
         /* Tips Section in Right Panel */
         .tips-section {
             margin-top: 20px;
@@ -1123,6 +1143,29 @@
                 <span class="expertise-tag">Service Cloud</span>
                 <span class="expertise-tag">Experience Cloud</span>
             </div>
+
+            <div class="sidebar-divider"></div>
+
+            <!-- Certifications -->
+            <div class="sidebar-section-title">Certifications</div>
+            <div class="cert-list">
+                <div class="cert-item">
+                    <i class="bi bi-patch-check-fill"></i>
+                    <span>Application Architect</span>
+                </div>
+                <div class="cert-item">
+                    <i class="bi bi-patch-check-fill"></i>
+                    <span>Platform Developer II</span>
+                </div>
+                <div class="cert-item">
+                    <i class="bi bi-patch-check-fill"></i>
+                    <span>Data Architect</span>
+                </div>
+                <div class="cert-item">
+                    <i class="bi bi-patch-check-fill"></i>
+                    <span>JavaScript Developer I</span>
+                </div>
+            </div>
         </aside>
 
         <!-- Calendar Section -->
@@ -1181,6 +1224,14 @@
                         <div class="tip-item">
                             <i class="bi bi-arrow-repeat"></i>
                             <span>Integration strategies for complex system connections</span>
+                        </div>
+                        <div class="tip-item">
+                            <i class="bi bi-shield-lock"></i>
+                            <span>Security and sharing model design guidance</span>
+                        </div>
+                        <div class="tip-item">
+                            <i class="bi bi-graph-up-arrow"></i>
+                            <span>Scalability planning for growing business needs</span>
                         </div>
                     </div>
                 </div>
