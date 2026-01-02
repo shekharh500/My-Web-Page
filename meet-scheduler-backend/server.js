@@ -566,7 +566,7 @@ app.get('/api/available-dates', async (req, res) => {
 
 // Get available time slots for a specific date
 app.get('/api/availability', async (req, res) => {
-    const { date, duration: durationParam } = req.query;
+    const { date } = req.query;
 
     if (!date) {
         return res.status(400).json({
@@ -586,11 +586,7 @@ app.get('/api/availability', async (req, res) => {
     try {
         const [year, month, day] = date.split('-').map(Number);
         const now = new Date();
-
-        // Accept duration from query param (30 or 45), default to 30
-        const requestedDuration = parseInt(durationParam);
-        const duration = (requestedDuration === 30 || requestedDuration === 45) ? requestedDuration : 30;
-        const slotInterval = duration; // Slot interval matches duration
+        const duration = SCHEDULING_CONFIG.meetingDuration;
 
         // Check if date is within booking window
         const requestedDate = new Date(year, month - 1, day);
@@ -669,7 +665,7 @@ app.get('/api/availability', async (req, res) => {
                 }
             }
 
-            currentMinutes += slotInterval;
+            currentMinutes += SCHEDULING_CONFIG.slotInterval;
         }
 
         res.json({

@@ -316,7 +316,9 @@
         }
 
         .duration-selector {
-            margin-top: 16px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
         }
 
         .duration-selector label {
@@ -1085,22 +1087,7 @@
                 </div>
                 <div class="meeting-type-info">
                     <h2>Free Consultation</h2>
-                    <p><span id="durationDisplay">30 min</span> · Google Meet</p>
-                </div>
-            </div>
-
-            <!-- Duration Selector -->
-            <div class="duration-selector">
-                <label>Select Duration</label>
-                <div class="duration-options">
-                    <button type="button" class="duration-btn selected" data-duration="30">
-                        <span>30</span>
-                        <small>minutes</small>
-                    </button>
-                    <button type="button" class="duration-btn" data-duration="45">
-                        <span>45</span>
-                        <small>minutes</small>
-                    </button>
+                    <p><span id="durationDisplay">45 min</span> · Google Meet</p>
                 </div>
             </div>
 
@@ -1301,17 +1288,10 @@
         // Configuration
         const API_BASE = 'https://my-web-page-kohl-seven.vercel.app';
 
-        // Get duration from URL param (?mins=30 or ?mins=45), default to 30
-        function getInitialDuration() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const mins = parseInt(urlParams.get('mins'));
-            return (mins === 30 || mins === 45) ? mins : 30;
-        }
-
         // State
         let selectedDate = null;
         let selectedTime = null;
-        let selectedDuration = getInitialDuration();
+        let selectedDuration = 45; // Fixed 45-minute appointments (from Google Calendar Appointment Schedule)
         let currentMonth = new Date();
         let availableDates = []; // Dates with availability from API
         let availableSlots = []; // Time slots from API
@@ -1354,50 +1334,10 @@
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
             setupBackLink(); // Setup smart back link based on referrer
-            setupDurationSelector(); // Setup duration toggle
             setupEventListeners();
             setupValidation();
             fetchAvailableDates(); // Fetch real availability from API
         });
-
-        // Setup duration selector
-        function setupDurationSelector() {
-            const durationBtns = document.querySelectorAll('.duration-btn');
-            const durationDisplay = document.getElementById('durationDisplay');
-
-            // Set initial UI based on URL param or default
-            durationBtns.forEach(btn => {
-                const btnDuration = parseInt(btn.dataset.duration);
-                if (btnDuration === selectedDuration) {
-                    btn.classList.add('selected');
-                } else {
-                    btn.classList.remove('selected');
-                }
-            });
-            durationDisplay.textContent = `${selectedDuration} min`;
-
-            // Add click handlers
-            durationBtns.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const newDuration = parseInt(btn.dataset.duration);
-                    if (newDuration === selectedDuration) return;
-
-                    // Update state
-                    selectedDuration = newDuration;
-
-                    // Update UI
-                    durationBtns.forEach(b => b.classList.remove('selected'));
-                    btn.classList.add('selected');
-                    durationDisplay.textContent = `${selectedDuration} min`;
-
-                    // Reset selection and refresh slots
-                    selectedTime = null;
-                    if (selectedDate) {
-                        fetchTimeSlotsForDate(selectedDate);
-                    }
-                });
-            });
-        }
 
         // Setup smart back link based on where user came from
         function setupBackLink() {
