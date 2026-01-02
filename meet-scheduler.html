@@ -103,25 +103,26 @@
 
         /* Main Container */
         .main-container {
-            max-width: 1600px;
+            max-width: 1400px;
             margin: 0 auto;
-            padding: 40px 48px;
+            padding: 32px 40px;
             display: grid;
-            grid-template-columns: 340px 1fr 360px;
-            gap: 32px;
+            grid-template-columns: 320px minmax(400px, 520px) 280px;
+            gap: 24px;
+            justify-content: center;
         }
 
-        @media (max-width: 1400px) {
+        @media (max-width: 1200px) {
             .main-container {
-                max-width: 1400px;
-                padding: 40px 32px;
-                grid-template-columns: 320px 1fr 340px;
+                padding: 32px 24px;
+                grid-template-columns: 300px minmax(350px, 480px) 260px;
+                gap: 20px;
             }
         }
 
         @media (max-width: 1100px) {
             .main-container {
-                grid-template-columns: 300px 1fr;
+                grid-template-columns: 280px 1fr;
             }
             .right-panel {
                 grid-column: span 2;
@@ -333,7 +334,7 @@
         }
 
         .calendar-header {
-            padding: 20px 24px;
+            padding: 16px 20px;
             border-bottom: 1px solid var(--border);
             display: flex;
             align-items: center;
@@ -341,27 +342,28 @@
         }
 
         .calendar-header h3 {
-            font-size: 18px;
+            font-size: 15px;
             font-weight: 600;
         }
 
         .calendar-nav {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
         }
 
         .calendar-nav button {
-            width: 36px;
-            height: 36px;
+            width: 32px;
+            height: 32px;
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 6px;
             background: var(--bg-card);
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
             transition: all 0.2s;
+            font-size: 12px;
         }
 
         .calendar-nav button:hover {
@@ -369,42 +371,48 @@
         }
 
         .calendar-nav span {
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 500;
-            min-width: 140px;
+            min-width: 120px;
             text-align: center;
         }
 
         .calendar-body {
-            padding: 24px;
+            padding: 16px 20px 20px;
         }
 
         /* Calendar Grid */
         .calendar-grid {
             display: grid;
             grid-template-columns: repeat(7, 1fr);
-            gap: 4px;
-            margin-bottom: 24px;
+            gap: 2px;
+            margin-bottom: 0;
         }
 
         .calendar-day-header {
             text-align: center;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 500;
             color: var(--text-secondary);
-            padding: 8px;
+            padding: 6px 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
 
         .calendar-day {
             aspect-ratio: 1;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
             border-radius: 8px;
-            font-size: 14px;
+            font-size: 13px;
             cursor: pointer;
             transition: all 0.2s;
             border: 2px solid transparent;
+            max-width: 44px;
+            max-height: 44px;
+            margin: 0 auto;
         }
 
         .calendar-day:hover:not(.disabled):not(.other-month) {
@@ -459,25 +467,25 @@
         }
 
         .right-panel-header {
-            padding: 20px;
+            padding: 16px;
             border-bottom: 1px solid var(--border);
             background: var(--bg-main);
         }
 
         .right-panel-header h3 {
-            font-size: 16px;
+            font-size: 15px;
             font-weight: 600;
             margin: 0;
         }
 
         .right-panel-header p {
-            font-size: 13px;
+            font-size: 12px;
             color: var(--text-secondary);
-            margin: 4px 0 0 0;
+            margin: 2px 0 0 0;
         }
 
         .right-panel-body {
-            padding: 20px;
+            padding: 16px;
         }
 
         /* Time Slots */
@@ -490,28 +498,28 @@
         }
 
         .time-section h4 {
-            font-size: 14px;
+            font-size: 12px;
             font-weight: 500;
             color: var(--text-secondary);
-            margin-bottom: 16px;
+            margin-bottom: 12px;
         }
 
         .time-slots {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            max-height: 320px;
+            gap: 6px;
+            max-height: 280px;
             overflow-y: auto;
         }
 
         .time-slot {
-            padding: 12px 8px;
-            border: 2px solid var(--border);
-            border-radius: 8px;
+            padding: 10px 6px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
             background: var(--bg-card);
             cursor: pointer;
             text-align: center;
-            font-size: 13px;
+            font-size: 12px;
             font-weight: 500;
             transition: all 0.2s;
         }
@@ -534,12 +542,12 @@
 
         .no-slots {
             text-align: center;
-            padding: 40px 20px;
+            padding: 30px 16px;
             color: var(--text-secondary);
         }
 
         .no-slots i {
-            font-size: 32px;
+            font-size: 28px;
             margin-bottom: 12px;
             display: block;
             color: var(--gray-400);
