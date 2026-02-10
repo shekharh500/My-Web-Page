@@ -1111,7 +1111,7 @@ app.post('/api/book', async (req, res) => {
 });
 
 // Get existing booking for a verified email
-app.post('/api/my-booking', (req, res) => {
+app.post('/api/my-booking', async (req, res) => {
     const { email } = req.body;
 
     if (!email) {
@@ -1124,9 +1124,10 @@ app.post('/api/my-booking', (req, res) => {
     }
 
     const normalizedEmail = email.toLowerCase().trim();
-    const bookings = loadBookings();
     const now = new Date();
 
+    // First check local bookings file
+    const bookings = loadBookings();
     const futureBooking = bookings.find(booking => {
         const bookingStart = new Date(booking.startTime);
         return booking.email.toLowerCase().trim() === normalizedEmail && bookingStart > now;
@@ -1146,6 +1147,45 @@ app.post('/api/my-booking', (req, res) => {
         });
     }
 
+    // If not in local file (serverless env), search Google Calendar
+    try {
+        const calendar = await getCalendarClient();
+        if (calendar) {
+            const response = await calendar.events.list({
+                calendarId: 'primary',
+                timeMin: now.toISOString(),
+                maxResults: 50,
+                singleEvents: true,
+                orderBy: 'startTime'
+            });
+
+            const events = response.data.items || [];
+            for (const event of events) {
+                const attendees = event.attendees || [];
+                const attendee = attendees.find(a =>
+                    a.email.toLowerCase().trim() === normalizedEmail
+                );
+
+                if (attendee) {
+                    return res.json({
+                        success: true,
+                        hasBooking: true,
+                        booking: {
+                            eventId: event.id,
+                            name: attendee.displayName || normalizedEmail.split('@')[0],
+                            startTime: event.start.dateTime,
+                            endTime: event.end.dateTime,
+                            email: normalizedEmail
+                        }
+                    });
+                }
+            }
+        }
+    } catch (error) {
+        console.error('Error searching calendar for existing booking:', error);
+        // Continue and return no booking
+    }
+
     res.json({ success: true, hasBooking: false });
 });
 
@@ -1162,34 +1202,67 @@ app.post('/api/cancel', async (req, res) => {
 
     const normalizedEmail = email.toLowerCase().trim();
 
-    // Verify the booking belongs to this email
-    const bookings = loadBookings();
-    const booking = bookings.find(b =>
-        b.eventId === eventId && b.email.toLowerCase().trim() === normalizedEmail
-    );
-
-    if (!booking) {
-        return res.status(404).json({
-            success: false,
-            error: 'Booking not found or email does not match'
-        });
-    }
-
-    // Check that the meeting is in the future
-    const meetingStart = new Date(booking.startTime);
-    if (meetingStart <= new Date()) {
-        return res.status(400).json({
-            success: false,
-            error: 'Cannot cancel a meeting that has already started or passed'
-        });
-    }
-
     try {
         const calendar = await getCalendarClient();
         if (!calendar) {
             return res.status(503).json({
                 success: false,
                 error: 'Calendar service temporarily unavailable'
+            });
+        }
+
+        // First try to find booking in local file
+        const bookings = loadBookings();
+        let booking = bookings.find(b =>
+            b.eventId === eventId && b.email.toLowerCase().trim() === normalizedEmail
+        );
+
+        // If not found in file (serverless env), verify from Google Calendar
+        if (!booking) {
+            try {
+                const event = await calendar.events.get({
+                    calendarId: 'primary',
+                    eventId: eventId
+                });
+
+                // Verify this email is an attendee of the event
+                const attendees = event.data.attendees || [];
+                const isAttendee = attendees.some(a =>
+                    a.email.toLowerCase().trim() === normalizedEmail
+                );
+
+                if (!isAttendee) {
+                    return res.status(404).json({
+                        success: false,
+                        error: 'Booking not found or email does not match'
+                    });
+                }
+
+                // Create a booking object from calendar event for validation
+                booking = {
+                    eventId: eventId,
+                    email: normalizedEmail,
+                    startTime: event.data.start.dateTime,
+                    endTime: event.data.end.dateTime,
+                    name: attendees.find(a => a.email.toLowerCase().trim() === normalizedEmail)?.displayName || 'Guest'
+                };
+            } catch (fetchError) {
+                if (fetchError.code === 404) {
+                    return res.status(404).json({
+                        success: false,
+                        error: 'Booking not found or already cancelled'
+                    });
+                }
+                throw fetchError;
+            }
+        }
+
+        // Check that the meeting is in the future
+        const meetingStart = new Date(booking.startTime);
+        if (meetingStart <= new Date()) {
+            return res.status(400).json({
+                success: false,
+                error: 'Cannot cancel a meeting that has already started or passed'
             });
         }
 
@@ -1200,7 +1273,7 @@ app.post('/api/cancel', async (req, res) => {
             sendUpdates: 'all' // Notify attendees
         });
 
-        // Remove from bookings file
+        // Remove from bookings file (if it exists there)
         const updatedBookings = bookings.filter(b => b.eventId !== eventId);
         fs.writeFileSync(BOOKINGS_FILE, JSON.stringify(updatedBookings, null, 2));
 
@@ -1216,6 +1289,7 @@ app.post('/api/cancel', async (req, res) => {
 
         if (error.code === 404 || error.code === 410) {
             // Event already deleted from calendar - clean up bookings file
+            const bookings = loadBookings();
             const updatedBookings = bookings.filter(b => b.eventId !== eventId);
             fs.writeFileSync(BOOKINGS_FILE, JSON.stringify(updatedBookings, null, 2));
             return res.json({
