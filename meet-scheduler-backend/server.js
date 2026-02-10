@@ -1110,6 +1110,45 @@ app.post('/api/book', async (req, res) => {
     }
 });
 
+// Get existing booking for a verified email
+app.post('/api/my-booking', (req, res) => {
+    const { email } = req.body;
+
+    if (!email) {
+        return res.status(400).json({ success: false, error: 'Email is required' });
+    }
+
+    // Only return booking if email has been OTP-verified
+    if (!isEmailVerified(email)) {
+        return res.status(403).json({ success: false, error: 'Email not verified' });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const bookings = loadBookings();
+    const now = new Date();
+
+    const futureBooking = bookings.find(booking => {
+        const bookingStart = new Date(booking.startTime);
+        return booking.email.toLowerCase().trim() === normalizedEmail && bookingStart > now;
+    });
+
+    if (futureBooking) {
+        return res.json({
+            success: true,
+            hasBooking: true,
+            booking: {
+                eventId: futureBooking.eventId,
+                name: futureBooking.name,
+                startTime: futureBooking.startTime,
+                endTime: futureBooking.endTime,
+                email: futureBooking.email
+            }
+        });
+    }
+
+    res.json({ success: true, hasBooking: false });
+});
+
 // Cancel a booking
 app.post('/api/cancel', async (req, res) => {
     const { eventId, email } = req.body;

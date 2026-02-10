@@ -695,6 +695,92 @@
             background: #fef2f2;
         }
 
+        /* Existing Booking Display */
+        .existing-booking {
+            display: none;
+        }
+
+        .existing-booking.visible {
+            display: block;
+        }
+
+        .existing-booking-card {
+            background: var(--accent-light);
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .existing-booking-card .eb-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+
+        .existing-booking-card .eb-datetime {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .existing-booking-card .eb-detail {
+            font-size: 13px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .existing-booking-card .eb-detail i {
+            font-size: 14px;
+            color: var(--accent);
+        }
+
+        .existing-booking-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .existing-booking-actions a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .existing-booking-actions .btn-keep {
+            background: var(--accent);
+            color: white;
+        }
+
+        .existing-booking-actions .btn-keep:hover {
+            background: #1557b0;
+        }
+
+        .existing-booking-actions .btn-cancel-existing {
+            background: transparent;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+        }
+
+        .existing-booking-actions .btn-cancel-existing:hover {
+            background: #fef2f2;
+        }
+
         .select-date-prompt {
             text-align: center;
             padding: 40px 20px;
@@ -1418,6 +1504,21 @@
                     </form>
                 </div>
 
+                <!-- Existing Booking Display -->
+                <div class="existing-booking" id="existingBookingSection">
+                    <div class="existing-booking-card">
+                        <div class="eb-label">Your Upcoming Meeting</div>
+                        <div class="eb-datetime" id="ebDateTime"></div>
+                        <div class="eb-detail"><i class="bi bi-clock"></i> <span id="ebDuration"></span></div>
+                        <div class="eb-detail"><i class="bi bi-person"></i> <span id="ebName"></span></div>
+                        <div class="eb-detail"><i class="bi bi-envelope"></i> <span id="ebEmail"></span></div>
+                    </div>
+                    <div class="existing-booking-actions">
+                        <a class="btn-keep" id="ebKeepBtn"><i class="bi bi-check-circle"></i> Keep This Booking</a>
+                        <a class="btn-cancel-existing" id="ebCancelBtn"><i class="bi bi-x-circle"></i> Cancel & Rebook</a>
+                    </div>
+                </div>
+
                 <!-- No Slots Available -->
                 <div class="no-slots" id="noSlotsMessage" style="display: none;">
                     <i class="bi bi-emoji-frown"></i>
@@ -2023,6 +2124,9 @@
                     otpError.style.display = 'none';
                     emailVerified.style.display = 'flex';
                     emailInput.classList.add('valid');
+
+                    // Check for existing booking
+                    checkExistingBooking(email);
 
                     // Enable submit button if all validations pass
                     updateSubmitButton();
@@ -2712,6 +2816,100 @@
             submitBtn.innerHTML = loading
                 ? '<div class="spinner"></div> Booking...'
                 : '<i class="bi bi-check-circle"></i> Confirm Booking';
+        }
+
+        // Check if user already has a booking
+        async function checkExistingBooking(email) {
+            try {
+                const response = await fetch(`${API_BASE}/api/my-booking`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                const data = await response.json();
+
+                if (data.success && data.hasBooking) {
+                    showExistingBooking(data.booking);
+                }
+            } catch (e) {
+                // Silently continue — user can still book
+            }
+        }
+
+        // Display existing booking in the right panel
+        function showExistingBooking(booking) {
+            const section = document.getElementById('existingBookingSection');
+            const startDate = new Date(booking.startTime);
+            const endDate = new Date(booking.endTime);
+            const tzAbbr = getUserTimezoneAbbr();
+
+            // Format date/time in user's timezone
+            const dateStr = startDate.toLocaleDateString('en-US', {
+                weekday: 'long', month: 'short', day: 'numeric',
+                timeZone: selectedTimezone
+            });
+            const timeStr = startDate.toLocaleTimeString('en-US', {
+                hour: 'numeric', minute: '2-digit',
+                timeZone: selectedTimezone
+            });
+            const durationMin = Math.round((endDate - startDate) / 60000);
+
+            document.getElementById('ebDateTime').textContent = `${dateStr} at ${timeStr} ${tzAbbr}`;
+            document.getElementById('ebDuration').textContent = `${durationMin} min · Google Meet`;
+            document.getElementById('ebName').textContent = booking.name;
+            document.getElementById('ebEmail').textContent = booking.email;
+
+            // Hide time slots and form, show existing booking
+            timeSection.classList.remove('visible');
+            formSection.classList.remove('visible');
+            selectDatePrompt.style.display = 'none';
+            section.classList.add('visible');
+
+            rightPanelTitle.textContent = 'You Already Have a Booking';
+            rightPanelSubtitle.textContent = '';
+
+            // Keep button — just close the panel
+            document.getElementById('ebKeepBtn').onclick = () => {
+                window.location.reload();
+            };
+
+            // Cancel & Rebook button
+            document.getElementById('ebCancelBtn').onclick = async () => {
+                if (!confirm('Cancel your existing meeting and book a new one?')) return;
+
+                const btn = document.getElementById('ebCancelBtn');
+                btn.innerHTML = '<div class="spinner"></div> Cancelling...';
+                btn.style.pointerEvents = 'none';
+
+                try {
+                    const res = await fetch(`${API_BASE}/api/cancel`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ eventId: booking.eventId, email: booking.email })
+                    });
+                    const result = await res.json();
+
+                    if (result.success) {
+                        section.classList.remove('visible');
+                        // Reset to time selection for this date
+                        if (selectedDate) {
+                            fetchTimeSlots(selectedDate.toISOString().split('T')[0]);
+                        } else {
+                            selectDatePrompt.style.display = 'block';
+                            rightPanelTitle.textContent = 'Select a Date';
+                            rightPanelSubtitle.textContent = 'Pick a date from the calendar';
+                        }
+                    } else {
+                        alert(result.error || 'Failed to cancel. Please try again.');
+                        btn.innerHTML = '<i class="bi bi-x-circle"></i> Cancel & Rebook';
+                        btn.style.pointerEvents = '';
+                    }
+                } catch (err) {
+                    alert('Unable to connect. Please try again.');
+                    btn.innerHTML = '<i class="bi bi-x-circle"></i> Cancel & Rebook';
+                    btn.style.pointerEvents = '';
+                }
+            };
         }
 
         // Cancel a booking
