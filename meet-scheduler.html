@@ -1425,7 +1425,7 @@
         // State
         let selectedDate = null;
         let selectedTime = null;
-        let selectedDuration = 45; // Fixed 45-minute appointments (from Google Calendar Appointment Schedule)
+        let selectedDuration = null; // Fetched from backend config
         let currentMonth = new Date();
         let availableDates = []; // Dates with availability from API
         let availableSlots = []; // Time slots from API
@@ -1514,13 +1514,30 @@
         const successEmail = document.getElementById('successEmail');
 
         // Initialize
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
             setupBackLink(); // Setup smart back link based on referrer
             setupTimezoneSelector(); // Setup timezone dropdown
             setupEventListeners();
             setupValidation();
+            await fetchBackendConfig(); // Fetch duration from backend
             fetchAvailableDates(); // Fetch real availability from API
         });
+
+        // Fetch scheduling config from backend
+        async function fetchBackendConfig() {
+            try {
+                const response = await fetch(`${API_BASE}/api/config`);
+                const data = await response.json();
+                if (data.success && data.config) {
+                    selectedDuration = data.config.meetingDuration;
+                    document.getElementById('durationDisplay').textContent = `${selectedDuration} min`;
+                }
+            } catch (e) {
+                // Fallback to 45 min if backend unreachable
+                selectedDuration = 45;
+                document.getElementById('durationDisplay').textContent = '45 min';
+            }
+        }
 
         // Searchable timezone dropdown
         function setupTimezoneSelector() {
