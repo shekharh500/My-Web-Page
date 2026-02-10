@@ -536,6 +536,166 @@
             color: #dc2626;
         }
 
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 18px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            font-size: 14px;
+            font-weight: 500;
+            max-width: 350px;
+            transform: translateX(100%);
+            opacity: 0;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        .toast.success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+
+        .toast.error {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+        }
+
+        .toast.info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #93c5fd;
+        }
+
+        .toast i {
+            font-size: 18px;
+        }
+
+        /* Confirmation Modal */
+        .confirm-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s, visibility 0.2s;
+        }
+
+        .confirm-overlay.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .confirm-dialog {
+            background: #fff;
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 360px;
+            width: 90%;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            transform: scale(0.9);
+            transition: transform 0.2s;
+        }
+
+        .confirm-overlay.visible .confirm-dialog {
+            transform: scale(1);
+        }
+
+        .confirm-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #fef3c7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+        }
+
+        .confirm-icon i {
+            font-size: 24px;
+            color: #d97706;
+        }
+
+        .confirm-title {
+            font-size: 18px;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 8px;
+            color: #111;
+        }
+
+        .confirm-message {
+            font-size: 14px;
+            color: #6b7280;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .confirm-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .confirm-btn {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+
+        .confirm-btn-cancel {
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+        .confirm-btn-cancel:hover {
+            background: #e5e7eb;
+        }
+
+        .confirm-btn-confirm {
+            background: #dc2626;
+            color: #fff;
+        }
+
+        .confirm-btn-confirm:hover {
+            background: #b91c1c;
+        }
+
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+
         .calendar-day-header {
             text-align: center;
             font-size: 12px;
@@ -1402,6 +1562,24 @@
     </style>
 </head>
 <body>
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Confirmation Modal -->
+    <div class="confirm-overlay" id="confirmOverlay">
+        <div class="confirm-dialog">
+            <div class="confirm-icon">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <div class="confirm-title" id="confirmTitle">Cancel Meeting?</div>
+            <div class="confirm-message" id="confirmMessage">This action cannot be undone.</div>
+            <div class="confirm-buttons">
+                <button class="confirm-btn confirm-btn-cancel" id="confirmNo">Keep It</button>
+                <button class="confirm-btn confirm-btn-confirm" id="confirmYes">Yes, Cancel</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Header -->
     <header class="header">
         <div class="header-content">
@@ -1722,6 +1900,60 @@
 
         // Local storage for duplicate prevention
         const BOOKING_STORAGE_KEY = 'meeting_bookings';
+
+        // Toast notification function
+        function showToast(message, type = 'info', duration = 4000) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+
+            let icon = 'bi-info-circle';
+            if (type === 'success') icon = 'bi-check-circle-fill';
+            else if (type === 'error') icon = 'bi-exclamation-circle-fill';
+
+            toast.innerHTML = `<i class="bi ${icon}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            // Trigger animation
+            setTimeout(() => toast.classList.add('show'), 10);
+
+            // Remove after duration
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, duration);
+        }
+
+        // Confirmation dialog function (returns Promise)
+        function showConfirm(title = 'Cancel Meeting?', message = 'This action cannot be undone.') {
+            return new Promise((resolve) => {
+                const overlay = document.getElementById('confirmOverlay');
+                document.getElementById('confirmTitle').textContent = title;
+                document.getElementById('confirmMessage').textContent = message;
+
+                overlay.classList.add('visible');
+
+                const handleYes = () => {
+                    overlay.classList.remove('visible');
+                    cleanup();
+                    resolve(true);
+                };
+
+                const handleNo = () => {
+                    overlay.classList.remove('visible');
+                    cleanup();
+                    resolve(false);
+                };
+
+                const cleanup = () => {
+                    document.getElementById('confirmYes').removeEventListener('click', handleYes);
+                    document.getElementById('confirmNo').removeEventListener('click', handleNo);
+                };
+
+                document.getElementById('confirmYes').addEventListener('click', handleYes);
+                document.getElementById('confirmNo').addEventListener('click', handleNo);
+            });
+        }
 
         // DOM Elements
         const calendarGrid = document.getElementById('calendarGrid');
@@ -2759,7 +2991,7 @@
                             selectedTime = null;
 
                             // Show brief notification
-                            alert(checkData.reason || 'Sorry, this time slot was just booked. Please select another time.');
+                            showToast(checkData.reason || 'Sorry, this time slot was just booked. Please select another time.', 'error');
                         }
                     } catch (error) {
                         console.error('Slot check error:', error);
@@ -2917,11 +3149,11 @@
                         formSection.classList.remove('visible');
                         fetchTimeSlots(selectedDate.toISOString().split('T')[0]);
                     }
-                    alert(data.error || 'Booking failed. Please try again.');
+                    showToast(data.error || 'Booking failed. Please try again.', 'error');
                 }
             } catch (error) {
                 console.error('Booking error:', error);
-                alert('Unable to connect to the server. Please try again.');
+                showToast('Unable to connect to the server. Please try again.', 'error');
             } finally {
                 setLoading(false);
             }
@@ -3012,7 +3244,8 @@
                     const eventId = item.dataset.eventId;
                     const email = item.dataset.email;
 
-                    if (!confirm('Cancel this meeting?')) return;
+                    const confirmed = await showConfirm('Cancel Meeting?', 'This will remove the meeting from your calendar.');
+                    if (!confirmed) return;
 
                     const originalText = btn.innerHTML;
                     btn.innerHTML = '<div class="spinner" style="width:10px;height:10px;border-width:2px;display:inline-block;"></div> Cancelling...';
@@ -3030,6 +3263,26 @@
                             item.style.background = '#dcfce7';
                             item.style.borderColor = '#86efac';
                             item.innerHTML = '<div class="cbs-booking-meta" style="color:#166534;padding:8px;"><i class="bi bi-check-circle"></i> Booking cancelled successfully</div>';
+
+                            // Update header count dynamically
+                            const remainingCount = section.querySelectorAll('.cbs-booking-item').length - 1;
+                            const headerSpan = section.querySelector('.cbs-header span');
+                            if (headerSpan) {
+                                if (remainingCount === 0) {
+                                    headerSpan.textContent = 'No bookings';
+                                } else if (remainingCount === 1) {
+                                    headerSpan.textContent = 'You have 1 existing booking';
+                                } else {
+                                    headerSpan.textContent = `You have ${remainingCount} existing bookings`;
+                                }
+                            }
+
+                            // Remove limit warning if now under max
+                            const limitWarning = section.querySelector('.cbs-limit-warning');
+                            if (limitWarning && remainingCount < maxAllowed) {
+                                limitWarning.remove();
+                            }
+
                             setTimeout(() => item.remove(), 2000);
 
                             // If no more bookings, hide section
@@ -3039,12 +3292,12 @@
                                 }
                             }, 2100);
                         } else {
-                            alert(result.error || 'Failed to cancel. Please try again.');
+                            showToast(result.error || 'Failed to cancel. Please try again.', 'error');
                             btn.innerHTML = originalText;
                             btn.style.pointerEvents = '';
                         }
                     } catch (err) {
-                        alert('Unable to connect. Please try again.');
+                        showToast('Unable to connect. Please try again.', 'error');
                         btn.innerHTML = originalText;
                         btn.style.pointerEvents = '';
                     }
@@ -3054,7 +3307,8 @@
 
         // Cancel a booking
         async function cancelBooking(eventId, email) {
-            if (!confirm('Are you sure you want to cancel this booking?')) return;
+            const confirmed = await showConfirm('Cancel Booking?', 'This will remove the meeting from your calendar.');
+            if (!confirmed) return;
 
             const cancelBtn = document.getElementById('cancelBookingBtn');
             cancelBtn.innerHTML = '<div class="spinner"></div> Cancelling...';
@@ -3083,12 +3337,12 @@
                         </div>
                     `;
                 } else {
-                    alert(data.error || 'Failed to cancel. Please try again.');
+                    showToast(data.error || 'Failed to cancel. Please try again.', 'error');
                     cancelBtn.innerHTML = '<i class="bi bi-x-circle"></i> Cancel Booking';
                     cancelBtn.style.pointerEvents = '';
                 }
             } catch (error) {
-                alert('Unable to connect to the server. Please try again.');
+                showToast('Unable to connect to the server. Please try again.', 'error');
                 cancelBtn.innerHTML = '<i class="bi bi-x-circle"></i> Cancel Booking';
                 cancelBtn.style.pointerEvents = '';
             }
