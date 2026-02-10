@@ -3,3 +3,4 @@ node_modules/
 *.log
 owner-tokens.json
 .vercel
+.env*.local

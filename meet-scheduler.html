@@ -751,6 +751,28 @@
             margin-top: 2px;
         }
 
+        .eb-bookings-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .eb-booking-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 10px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 6px;
+            gap: 8px;
+        }
+
+        .eb-booking-info {
+            flex: 1;
+            min-width: 0;
+        }
+
         .eb-cancel-link {
             display: inline-flex;
             align-items: center;
@@ -758,13 +780,25 @@
             font-size: 11px;
             color: #dc2626;
             text-decoration: none;
-            margin-top: 8px;
-            margin-left: 22px;
             cursor: pointer;
+            white-space: nowrap;
         }
 
         .eb-cancel-link:hover {
             text-decoration: underline;
+        }
+
+        .eb-limit-warning {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 10px;
+            padding: 8px 10px;
+            background: #fef2f2;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 500;
+            color: #dc2626;
         }
 
         .select-date-prompt {
@@ -2805,7 +2839,7 @@
                 : '<i class="bi bi-check-circle"></i> Confirm Booking';
         }
 
-        // Check if user already has a booking
+        // Check if user already has bookings
         async function checkExistingBooking(email) {
             try {
                 const response = await fetch(`${API_BASE}/api/my-booking`, {
@@ -2815,82 +2849,116 @@
                 });
                 const data = await response.json();
 
-                if (data.success && data.hasBooking) {
-                    showExistingBooking(data.booking);
+                if (data.success && data.hasBooking && data.bookings && data.bookings.length > 0) {
+                    showExistingBookings(data.bookings, data.canBook, data.maxAllowed);
                 }
             } catch (e) {
                 // Silently continue — user can still book
             }
         }
 
-        // Display existing booking as info banner (non-blocking)
-        function showExistingBooking(booking) {
+        // Display existing bookings as info banner (non-blocking)
+        function showExistingBookings(bookings, canBook, maxAllowed) {
             const section = document.getElementById('existingBookingSection');
-            const startDate = new Date(booking.startTime);
-            const endDate = new Date(booking.endTime);
             const tzAbbr = getUserTimezoneAbbr();
 
-            // Format date/time in user's timezone
-            const dateStr = startDate.toLocaleDateString('en-US', {
-                weekday: 'short', month: 'short', day: 'numeric',
-                timeZone: selectedTimezone
-            });
-            const timeStr = startDate.toLocaleTimeString('en-US', {
-                hour: 'numeric', minute: '2-digit',
-                timeZone: selectedTimezone
-            });
-            const durationMin = Math.round((endDate - startDate) / 60000);
+            // Build HTML for all bookings
+            let bookingsHtml = '';
+            bookings.forEach((booking, index) => {
+                const startDate = new Date(booking.startTime);
+                const endDate = new Date(booking.endTime);
+                const dateStr = startDate.toLocaleDateString('en-US', {
+                    weekday: 'short', month: 'short', day: 'numeric',
+                    timeZone: selectedTimezone
+                });
+                const timeStr = startDate.toLocaleTimeString('en-US', {
+                    hour: 'numeric', minute: '2-digit',
+                    timeZone: selectedTimezone
+                });
+                const durationMin = Math.round((endDate - startDate) / 60000);
 
-            document.getElementById('ebDateTime').textContent = `${dateStr} at ${timeStr} ${tzAbbr}`;
-            document.getElementById('ebDuration').textContent = `${durationMin} min`;
-            document.getElementById('ebName').textContent = booking.name;
+                bookingsHtml += `
+                    <div class="eb-booking-item" data-event-id="${booking.eventId}" data-email="${booking.email}">
+                        <div class="eb-booking-info">
+                            <div class="eb-banner-datetime">${dateStr} at ${timeStr} ${tzAbbr}</div>
+                            <div class="eb-banner-meta">${durationMin} min · ${booking.name}</div>
+                        </div>
+                        <a class="eb-cancel-link eb-cancel-item" data-index="${index}"><i class="bi bi-x-circle"></i> Cancel</a>
+                    </div>
+                `;
+            });
 
-            // Show banner without blocking the booking flow
+            const headerText = bookings.length === 1
+                ? 'You have an existing booking'
+                : `You have ${bookings.length} existing bookings`;
+
+            const limitWarning = !canBook
+                ? `<div class="eb-limit-warning"><i class="bi bi-exclamation-triangle"></i> Maximum ${maxAllowed} bookings reached</div>`
+                : '';
+
+            section.innerHTML = `
+                <div class="eb-banner-header">
+                    <i class="bi bi-info-circle"></i>
+                    <span>${headerText}</span>
+                    <a class="eb-dismiss" id="ebDismissBtn" title="Dismiss"><i class="bi bi-x"></i></a>
+                </div>
+                <div class="eb-bookings-list">
+                    ${bookingsHtml}
+                </div>
+                ${limitWarning}
+            `;
+
             section.classList.add('visible');
 
-            // Dismiss button — just hide the banner
+            // Dismiss button
             document.getElementById('ebDismissBtn').onclick = () => {
                 section.classList.remove('visible');
             };
 
-            // Cancel existing booking button
-            document.getElementById('ebCancelBtn').onclick = async () => {
-                if (!confirm('Cancel your existing meeting?')) return;
+            // Cancel buttons for each booking
+            section.querySelectorAll('.eb-cancel-item').forEach(btn => {
+                btn.onclick = async (e) => {
+                    const item = e.target.closest('.eb-booking-item');
+                    const eventId = item.dataset.eventId;
+                    const email = item.dataset.email;
 
-                const btn = document.getElementById('ebCancelBtn');
-                const originalText = btn.innerHTML;
-                btn.innerHTML = '<div class="spinner" style="width:12px;height:12px;border-width:2px;"></div> Cancelling...';
-                btn.style.pointerEvents = 'none';
+                    if (!confirm('Cancel this meeting?')) return;
 
-                try {
-                    const res = await fetch(`${API_BASE}/api/cancel`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ eventId: booking.eventId, email: booking.email })
-                    });
-                    const result = await res.json();
+                    const originalText = btn.innerHTML;
+                    btn.innerHTML = '<div class="spinner" style="width:10px;height:10px;border-width:2px;display:inline-block;"></div>';
+                    btn.style.pointerEvents = 'none';
 
-                    if (result.success) {
-                        section.innerHTML = `
-                            <div class="eb-banner-header" style="color: #166534; margin-bottom: 0;">
-                                <i class="bi bi-check-circle"></i>
-                                <span>Previous booking cancelled</span>
-                            </div>
-                        `;
-                        section.style.background = '#dcfce7';
-                        section.style.borderColor = '#86efac';
-                        setTimeout(() => section.classList.remove('visible'), 3000);
-                    } else {
-                        alert(result.error || 'Failed to cancel. Please try again.');
+                    try {
+                        const res = await fetch(`${API_BASE}/api/cancel`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ eventId, email })
+                        });
+                        const result = await res.json();
+
+                        if (result.success) {
+                            item.style.background = '#dcfce7';
+                            item.innerHTML = '<div class="eb-banner-meta" style="color:#166534;"><i class="bi bi-check-circle"></i> Cancelled</div>';
+                            setTimeout(() => item.remove(), 2000);
+
+                            // If no more bookings, hide section
+                            setTimeout(() => {
+                                if (section.querySelectorAll('.eb-booking-item').length === 0) {
+                                    section.classList.remove('visible');
+                                }
+                            }, 2100);
+                        } else {
+                            alert(result.error || 'Failed to cancel. Please try again.');
+                            btn.innerHTML = originalText;
+                            btn.style.pointerEvents = '';
+                        }
+                    } catch (err) {
+                        alert('Unable to connect. Please try again.');
                         btn.innerHTML = originalText;
                         btn.style.pointerEvents = '';
                     }
-                } catch (err) {
-                    alert('Unable to connect. Please try again.');
-                    btn.innerHTML = originalText;
-                    btn.style.pointerEvents = '';
-                }
-            };
+                };
+            });
         }
 
         // Cancel a booking
