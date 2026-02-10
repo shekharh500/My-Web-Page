@@ -595,7 +595,8 @@ app.get('/api/availability', async (req, res) => {
 
         let currentMinutes = startMinutes;
 
-        while (currentMinutes + duration <= endMinutes + duration) {
+        // Generate slots - last slot must END at or before endMinutes
+        while (currentMinutes + duration <= endMinutes) {
             const slotHour = Math.floor(currentMinutes / 60);
             const slotMinute = currentMinutes % 60;
 
