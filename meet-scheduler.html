@@ -407,8 +407,13 @@
             transition: all 0.2s;
         }
 
-        .calendar-nav button:hover {
+        .calendar-nav button:hover:not(:disabled) {
             background: var(--bg-main);
+        }
+
+        .calendar-nav button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
         }
 
         .calendar-nav span {
@@ -1529,6 +1534,10 @@
         function setupEventListeners() {
             // Calendar navigation
             document.getElementById('prevMonth').addEventListener('click', () => {
+                const now = new Date();
+                if (currentMonth.getFullYear() === now.getFullYear() && currentMonth.getMonth() === now.getMonth()) {
+                    return; // Already on current month, don't go back
+                }
                 currentMonth.setMonth(currentMonth.getMonth() - 1);
                 selectedDate = null;
                 selectedTime = null;
@@ -2105,6 +2114,11 @@
             const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
                                'July', 'August', 'September', 'October', 'November', 'December'];
             currentMonthEl.textContent = `${monthNames[month]} ${year}`;
+
+            // Disable prev button if on current month
+            const now = new Date();
+            const prevBtn = document.getElementById('prevMonth');
+            prevBtn.disabled = (year === now.getFullYear() && month === now.getMonth());
 
             // Get first day and number of days
             const firstDay = new Date(year, month, 1).getDay();
