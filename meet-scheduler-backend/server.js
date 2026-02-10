@@ -26,7 +26,7 @@ const SCHEDULING_CONFIG = {
     maxDaysInAdvance: 45,      // Maximum 45 days in advance
     minHoursNotice: 0.5,       // Minimum 30 minutes before appointment
     meetingDuration: 30,       // 30 minutes per meeting
-    slotInterval: 10,          // Generate slots every 10 minutes
+    slotInterval: 15,          // Generate slots every 10 minutes
     timezone: 'Asia/Kolkata'   // IST timezone
 };
 
