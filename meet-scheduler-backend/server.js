@@ -23,10 +23,10 @@ const OWNER_NAME = process.env.OWNER_NAME || 'Himanshu Shekhar';
 
 // Scheduling window configuration (matching your Google Calendar Appointment Schedule)
 const SCHEDULING_CONFIG = {
-    maxDaysInAdvance: 15,      // Maximum 15 days in advance
+    maxDaysInAdvance: 45,      // Maximum 15 days in advance
     minHoursNotice: 0.5,         // Minimum 4 hours before appointment
-    meetingDuration: 45,       // 45 minutes per meeting
-    slotInterval: 45,          // Generate slots every 45 minutes
+    meetingDuration: 30,       // 45 minutes per meeting
+    slotInterval: 10,          // Generate slots every 45 minutes
     timezone: 'Asia/Kolkata'   // IST timezone
 };
 
