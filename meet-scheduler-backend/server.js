@@ -460,6 +460,11 @@ app.get('/api/config', (req, res) => {
 
 // Get available dates for a month
 app.get('/api/available-dates', async (req, res) => {
+    // Prevent caching to always get fresh data
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
+
     const calendar = await getCalendarClient();
     if (!calendar) {
         return res.status(503).json({
@@ -511,6 +516,11 @@ app.get('/api/available-dates', async (req, res) => {
 
 // Get available time slots for a specific date
 app.get('/api/availability', async (req, res) => {
+    // Prevent caching to always get fresh availability
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
+
     const { date } = req.query;
 
     if (!date) {
