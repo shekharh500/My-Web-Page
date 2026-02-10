@@ -1225,13 +1225,19 @@ app.post('/api/cancel', async (req, res) => {
                     eventId: eventId
                 });
 
-                // Verify this email is an attendee of the event
+                // Verify this email is an attendee OR in the event description
                 const attendees = event.data.attendees || [];
                 const isAttendee = attendees.some(a =>
-                    a.email.toLowerCase().trim() === normalizedEmail
+                    a.email && a.email.toLowerCase().trim() === normalizedEmail
                 );
 
-                if (!isAttendee) {
+                // Also check description for email (fallback)
+                const description = event.data.description || '';
+                const emailInDescription = description.toLowerCase().includes(`email: ${normalizedEmail}`);
+
+                console.log(`Cancel verification - eventId: ${eventId}, email: ${normalizedEmail}, isAttendee: ${isAttendee}, emailInDescription: ${emailInDescription}, attendees: ${JSON.stringify(attendees.map(a => a.email))}`);
+
+                if (!isAttendee && !emailInDescription) {
                     return res.status(404).json({
                         success: false,
                         error: 'Booking not found or email does not match'
@@ -1244,9 +1250,10 @@ app.post('/api/cancel', async (req, res) => {
                     email: normalizedEmail,
                     startTime: event.data.start.dateTime,
                     endTime: event.data.end.dateTime,
-                    name: attendees.find(a => a.email.toLowerCase().trim() === normalizedEmail)?.displayName || 'Guest'
+                    name: attendees.find(a => a.email && a.email.toLowerCase().trim() === normalizedEmail)?.displayName || 'Guest'
                 };
             } catch (fetchError) {
+                console.error('Error fetching event for cancel:', fetchError);
                 if (fetchError.code === 404) {
                     return res.status(404).json({
                         success: false,
