@@ -17,7 +17,7 @@ const BOOKINGS_FILE = path.join(__dirname, 'bookings.json');
 const CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
 const REDIRECT_URI = process.env.REDIRECT_URI || `http://localhost:${PORT}/auth/callback`;
-const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5500/meet-scheduler.html';
+const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5500/meeting.html';
 const OWNER_EMAIL = process.env.OWNER_EMAIL || 'himanshu@aqbee.com';
 const OWNER_NAME = process.env.OWNER_NAME || 'Himanshu Shekhar';
 

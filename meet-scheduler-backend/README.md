@@ -29,7 +29,7 @@ cp .env.example .env
 GOOGLE_CLIENT_ID=your-client-id
 GOOGLE_CLIENT_SECRET=your-client-secret
 REDIRECT_URI=http://localhost:3000/auth/callback
-FRONTEND_URL=http://localhost:5500/meet-scheduler.html
+FRONTEND_URL=http://localhost:5500/meeting.html
 
 # Start server
 npm start
@@ -50,7 +50,7 @@ npm start
    - `GOOGLE_CLIENT_ID`
    - `GOOGLE_CLIENT_SECRET`
    - `REDIRECT_URI` = `https://aqbee-meet-scheduler.onrender.com/auth/callback`
-   - `FRONTEND_URL` = `https://shekharh500.github.io/My-Web-Page/meet-scheduler.html`
+   - `FRONTEND_URL` = `https://shekharh500.github.io/My-Web-Page/meeting.html`
 7. Deploy!
 
 ### 4. Update Google Cloud Console
