@@ -1394,7 +1394,8 @@
                 formSection.classList.remove('visible');
                 timeSection.classList.add('visible');
                 rightPanelTitle.textContent = formatDateForHeader(selectedDate);
-                rightPanelSubtitle.textContent = 'Select a time';
+                const tzAbbr = getUserTimezoneAbbr();
+                rightPanelSubtitle.textContent = `Select a time · ${tzAbbr}`;
             });
 
             // Form submission
@@ -2065,7 +2066,8 @@
 
                 if (data.success && data.availableSlots && data.availableSlots.length > 0) {
                     availableSlots = data.availableSlots;
-                    rightPanelSubtitle.textContent = `${availableSlots.length} time${availableSlots.length > 1 ? 's' : ''} available`;
+                    const tzAbbr = getUserTimezoneAbbr();
+                    rightPanelSubtitle.textContent = `${availableSlots.length} time${availableSlots.length > 1 ? 's' : ''} available · ${tzAbbr}`;
                     renderTimeSlotsFromAPI();
                 } else {
                     timeSection.classList.remove('visible');
@@ -2081,11 +2083,32 @@
             }
         }
 
+        // Format a Date object to the user's local time string
+        function formatToLocalTime(isoString) {
+            const date = new Date(isoString);
+            return date.toLocaleTimeString('en-US', {
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
+            });
+        }
+
+        // Get user's timezone abbreviation (e.g., "EST", "PST", "IST")
+        function getUserTimezoneAbbr() {
+            return new Date().toLocaleTimeString('en-US', { timeZoneName: 'short' }).split(' ').pop();
+        }
+
+        // Get user's full timezone name (e.g., "America/New_York")
+        function getUserTimezoneName() {
+            return Intl.DateTimeFormat().resolvedOptions().timeZone;
+        }
+
         // Render time slots from API response
         function renderTimeSlotsFromAPI() {
             let html = '';
             availableSlots.forEach(slot => {
-                html += `<div class="time-slot" data-start="${slot.start}" data-end="${slot.end}">${slot.display}</div>`;
+                const localDisplay = formatToLocalTime(slot.start);
+                html += `<div class="time-slot" data-start="${slot.start}" data-end="${slot.end}">${localDisplay}</div>`;
             });
 
             timeSlotsEl.innerHTML = html;
@@ -2172,10 +2195,11 @@
             rightPanelTitle.textContent = 'Complete Booking';
             rightPanelSubtitle.textContent = 'Enter your details below';
 
-            // Update display
+            // Update display with local timezone
             const dateStr = selectedDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
             const timeStr = selectedTime.display || formatTime(selectedTime.hour, selectedTime.min);
-            document.getElementById('bookingDateTime').textContent = `${dateStr} at ${timeStr} (${selectedDuration} min)`;
+            const tzAbbr = getUserTimezoneAbbr();
+            document.getElementById('bookingDateTime').textContent = `${dateStr} at ${timeStr} · ${selectedDuration} min · ${tzAbbr}`;
 
             // Focus on name input
             setTimeout(() => nameInput.focus(), 100);
