@@ -23,10 +23,10 @@ const OWNER_NAME = process.env.OWNER_NAME || 'Himanshu Shekhar';
 
 // Scheduling window configuration (matching your Google Calendar Appointment Schedule)
 const SCHEDULING_CONFIG = {
-    maxDaysInAdvance: 45,      // Maximum 15 days in advance
-    minHoursNotice: 0.5,         // Minimum 4 hours before appointment
-    meetingDuration: 30,       // 45 minutes per meeting
-    slotInterval: 10,          // Generate slots every 45 minutes
+    maxDaysInAdvance: 45,      // Maximum 45 days in advance
+    minHoursNotice: 0.5,       // Minimum 30 minutes before appointment
+    meetingDuration: 30,       // 30 minutes per meeting
+    slotInterval: 10,          // Generate slots every 10 minutes
     timezone: 'Asia/Kolkata'   // IST timezone
 };
 
@@ -154,11 +154,15 @@ function clearOTP(email) {
 
 // CORS configuration
 app.use(cors({
-    origin: true,
+    origin: [
+        FRONTEND_URL,
+        'https://himanshu-shekhar.com',
+        'https://www.himanshu-shekhar.com'
+    ],
     credentials: true
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: '10kb' }));
 
 // Create OAuth2 client
 function createOAuth2Client() {
@@ -321,66 +325,7 @@ app.get('/', (req, res) => {
     });
 });
 
-// Debug endpoint - test Gmail API
-app.get('/api/debug/gmail', async (req, res) => {
-    try {
-        const tokens = loadOwnerTokens();
-        if (!tokens) {
-            return res.json({ error: 'No tokens found', hasEnvVar: !!process.env.GOOGLE_TOKENS });
-        }
-
-        // Check token scopes directly
-        const tokenScopes = tokens.scope || '';
-        const hasGmailSend = tokenScopes.includes('gmail.send');
-
-        const oauth2Client = await getAuthenticatedClient();
-        if (!oauth2Client) {
-            return res.json({ error: 'Failed to get authenticated client' });
-        }
-
-        // Actually try to send a test email to verify permissions
-        const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
-
-        // Create a minimal test message
-        const testEmail = [
-            'To: ' + OWNER_EMAIL,
-            'From: ' + OWNER_EMAIL,
-            'Subject: Test - Gmail API Permission Check',
-            '',
-            'This is a test email to verify Gmail API permissions.'
-        ].join('\r\n');
-
-        const encodedEmail = Buffer.from(testEmail)
-            .toString('base64')
-            .replace(/\+/g, '-')
-            .replace(/\//g, '_')
-            .replace(/=+$/, '');
-
-        // Try sending a test email
-        await gmail.users.messages.send({
-            userId: 'me',
-            requestBody: {
-                raw: encodedEmail
-            }
-        });
-
-        res.json({
-            success: true,
-            message: 'Gmail API is working! Test email sent.',
-            scopes: tokenScopes.split(' '),
-            hasGmailSend,
-            tokenExpiry: tokens.expiry_date ? new Date(tokens.expiry_date).toISOString() : 'no expiry',
-            hasRefreshToken: !!tokens.refresh_token
-        });
-    } catch (error) {
-        res.json({
-            error: error.message,
-            code: error.code,
-            details: error.errors || null,
-            hint: error.code === 403 ? 'Token does not have gmail.send scope. Delete GOOGLE_TOKENS env var and re-authenticate at /auth/setup' : null
-        });
-    }
-});
+// Debug endpoint removed for security - use /api/status instead
 
 // Owner setup - One time Google OAuth
 app.get('/auth/setup', (req, res) => {
@@ -781,8 +726,8 @@ const BLOCKED_PUBLIC_DOMAINS = [
     'rediffmail.com', 'yandex.com', 'tutanota.com', 'fastmail.com'
 ];
 
-// Test/demo emails that bypass all restrictions (for testing only)
-const TEST_EMAILS = ['shekharh500@gmail.com'];
+// Test/demo emails that bypass restrictions (loaded from env, empty in production)
+const TEST_EMAILS = process.env.TEST_EMAILS ? process.env.TEST_EMAILS.split(',').map(e => e.trim().toLowerCase()) : [];
 
 // Send OTP for email verification
 app.post('/api/send-otp', async (req, res) => {
@@ -1161,6 +1106,88 @@ app.post('/api/book', async (req, res) => {
         res.status(500).json({
             success: false,
             error: 'Failed to create meeting. Please try again.'
+        });
+    }
+});
+
+// Cancel a booking
+app.post('/api/cancel', async (req, res) => {
+    const { eventId, email } = req.body;
+
+    if (!eventId || !email) {
+        return res.status(400).json({
+            success: false,
+            error: 'Missing required fields: eventId, email'
+        });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
+    // Verify the booking belongs to this email
+    const bookings = loadBookings();
+    const booking = bookings.find(b =>
+        b.eventId === eventId && b.email.toLowerCase().trim() === normalizedEmail
+    );
+
+    if (!booking) {
+        return res.status(404).json({
+            success: false,
+            error: 'Booking not found or email does not match'
+        });
+    }
+
+    // Check that the meeting is in the future
+    const meetingStart = new Date(booking.startTime);
+    if (meetingStart <= new Date()) {
+        return res.status(400).json({
+            success: false,
+            error: 'Cannot cancel a meeting that has already started or passed'
+        });
+    }
+
+    try {
+        const calendar = await getCalendarClient();
+        if (!calendar) {
+            return res.status(503).json({
+                success: false,
+                error: 'Calendar service temporarily unavailable'
+            });
+        }
+
+        // Delete the Google Calendar event
+        await calendar.events.delete({
+            calendarId: 'primary',
+            eventId: eventId,
+            sendUpdates: 'all' // Notify attendees
+        });
+
+        // Remove from bookings file
+        const updatedBookings = bookings.filter(b => b.eventId !== eventId);
+        fs.writeFileSync(BOOKINGS_FILE, JSON.stringify(updatedBookings, null, 2));
+
+        console.log(`Booking cancelled: ${booking.name} (${normalizedEmail}) - ${eventId}`);
+
+        res.json({
+            success: true,
+            message: 'Booking has been cancelled successfully'
+        });
+
+    } catch (error) {
+        console.error('Cancel error:', error);
+
+        if (error.code === 404 || error.code === 410) {
+            // Event already deleted from calendar - clean up bookings file
+            const updatedBookings = bookings.filter(b => b.eventId !== eventId);
+            fs.writeFileSync(BOOKINGS_FILE, JSON.stringify(updatedBookings, null, 2));
+            return res.json({
+                success: true,
+                message: 'Booking has been cancelled'
+            });
+        }
+
+        res.status(500).json({
+            success: false,
+            error: 'Failed to cancel booking. Please try again.'
         });
     }
 });

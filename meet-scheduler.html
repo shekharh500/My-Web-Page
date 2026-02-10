@@ -4,8 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Book a Meeting | Himanshu Shekhar - Salesforce Architect</title>
-    <meta name="description" content="Schedule a consultation with Himanshu Shekhar, Salesforce Solution Architect">
+    <meta name="description" content="Schedule a free consultation with Himanshu Shekhar, Salesforce Solution Architect. Get expert advice on integrations, CPQ, and custom Salesforce development.">
     <link rel="icon" type="image/jpeg" href="profile.jpg">
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="Book a Free Consultation | Himanshu Shekhar">
+    <meta property="og:description" content="Schedule a free consultation with a Salesforce Solution Architect. Get expert advice on integrations, CPQ, and custom development.">
+    <meta property="og:image" content="https://himanshu-shekhar.com/profile.jpg">
+    <meta property="og:url" content="https://himanshu-shekhar.com/meet-scheduler.html">
+    <meta property="og:type" content="website">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Book a Free Consultation | Himanshu Shekhar">
+    <meta name="twitter:description" content="Schedule a free consultation with a Salesforce Solution Architect.">
+    <meta name="twitter:image" content="https://himanshu-shekhar.com/profile.jpg">
+    <link rel="canonical" href="https://himanshu-shekhar.com/meet-scheduler.html">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <style>
@@ -669,6 +683,16 @@
         .success-links .btn-new-booking:hover {
             background: var(--bg-main);
             color: var(--text-primary);
+        }
+
+        .success-links .btn-cancel {
+            background: transparent;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+        }
+
+        .success-links .btn-cancel:hover {
+            background: #fef2f2;
         }
 
         .select-date-prompt {
@@ -1600,11 +1624,12 @@
                         groupLabel.textContent = 'Detected';
                         list.insertBefore(groupLabel, list.firstChild);
 
+                        const detectedTzValue = selectedTimezone;
                         const opt = document.createElement('div');
-                        opt.className = 'tz-option' + (selectedTimezone === selectedTimezone ? ' selected' : '');
+                        opt.className = 'tz-option' + (detectedTzValue === selectedTimezone ? ' selected' : '');
                         opt.textContent = detectedLabel;
-                        opt.dataset.value = selectedTimezone;
-                        opt.addEventListener('click', () => selectTimezone(selectedTimezone, detectedLabel));
+                        opt.dataset.value = detectedTzValue;
+                        opt.addEventListener('click', () => selectTimezone(detectedTzValue, detectedLabel));
                         list.insertBefore(opt, groupLabel.nextSibling);
                     }
                 }
@@ -1773,7 +1798,7 @@
                     const value = e.target.value.replace(/[^0-9]/g, '');
                     e.target.value = value;
 
-                    if (value) {
+                    if (value.length > 0) {
                         e.target.classList.add('filled');
                         // Auto-advance to next box
                         if (index < digitBoxes.length - 1) {
@@ -2637,6 +2662,9 @@
                     // Update success section
                     successEmail.textContent = `A calendar invite has been sent to ${email}`;
 
+                    const bookedEventId = data.eventId;
+                    const bookedEmail = email;
+
                     let linksHtml = '';
                     if (data.meetLink) {
                         linksHtml += `<a href="${data.meetLink}" target="_blank" class="btn-meet"><i class="bi bi-camera-video"></i> Join Google Meet</a>`;
@@ -2645,7 +2673,13 @@
                         linksHtml += `<a href="${data.icsDownload}" download="meeting.ics" class="btn-calendar"><i class="bi bi-calendar-plus"></i> Add to Calendar</a>`;
                     }
                     linksHtml += `<a href="javascript:void(0)" onclick="startNewBooking()" class="btn-new-booking"><i class="bi bi-plus-circle"></i> Book Another</a>`;
+                    linksHtml += `<a href="javascript:void(0)" class="btn-cancel" id="cancelBookingBtn"><i class="bi bi-x-circle"></i> Cancel Booking</a>`;
                     successLinks.innerHTML = linksHtml;
+
+                    // Attach cancel handler
+                    document.getElementById('cancelBookingBtn').addEventListener('click', () => {
+                        cancelBooking(bookedEventId, bookedEmail);
+                    });
 
                     successSection.style.display = 'block';
                     bookingForm.reset();
@@ -2678,6 +2712,48 @@
             submitBtn.innerHTML = loading
                 ? '<div class="spinner"></div> Booking...'
                 : '<i class="bi bi-check-circle"></i> Confirm Booking';
+        }
+
+        // Cancel a booking
+        async function cancelBooking(eventId, email) {
+            if (!confirm('Are you sure you want to cancel this booking?')) return;
+
+            const cancelBtn = document.getElementById('cancelBookingBtn');
+            cancelBtn.innerHTML = '<div class="spinner"></div> Cancelling...';
+            cancelBtn.style.pointerEvents = 'none';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/cancel`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ eventId, email })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    rightPanelTitle.textContent = 'Booking Cancelled';
+                    rightPanelSubtitle.textContent = '';
+                    successSection.innerHTML = `
+                        <div class="success-icon" style="background: #fef2f2;">
+                            <i class="bi bi-x-circle-fill" style="color: #dc2626;"></i>
+                        </div>
+                        <h4 style="color: #991b1b;">Meeting Cancelled</h4>
+                        <p>Your booking has been cancelled and removed from the calendar.</p>
+                        <div class="success-links">
+                            <a href="javascript:void(0)" onclick="startNewBooking()" class="btn-new-booking"><i class="bi bi-plus-circle"></i> Book a New Meeting</a>
+                        </div>
+                    `;
+                } else {
+                    alert(data.error || 'Failed to cancel. Please try again.');
+                    cancelBtn.innerHTML = '<i class="bi bi-x-circle"></i> Cancel Booking';
+                    cancelBtn.style.pointerEvents = '';
+                }
+            } catch (error) {
+                alert('Unable to connect to the server. Please try again.');
+                cancelBtn.innerHTML = '<i class="bi bi-x-circle"></i> Cancel Booking';
+                cancelBtn.style.pointerEvents = '';
+            }
         }
 
         // Start a new booking
