@@ -729,14 +729,6 @@ const BLOCKED_EMAIL_DOMAINS = [
     'trashmail.com', 'dispostable.com', 'maildrop.cc', 'getnada.com'
 ];
 
-// Blocked public/free email domains - only business emails allowed
-const BLOCKED_PUBLIC_DOMAINS = [
-    'gmail.com', 'yahoo.com', 'yahoo.in', 'yahoo.co.in', 'outlook.com', 'hotmail.com',
-    'live.com', 'msn.com', 'aol.com', 'icloud.com', 'me.com', 'mac.com',
-    'protonmail.com', 'proton.me', 'zoho.com', 'mail.com', 'gmx.com', 'gmx.net',
-    'rediffmail.com', 'yandex.com', 'tutanota.com', 'fastmail.com'
-];
-
 // Test/demo emails that bypass restrictions (loaded from env, empty in production)
 const TEST_EMAILS = process.env.TEST_EMAILS ? process.env.TEST_EMAILS.split(',').map(e => e.trim().toLowerCase()) : [];
 
@@ -768,15 +760,7 @@ app.post('/api/send-otp', async (req, res) => {
         if (BLOCKED_EMAIL_DOMAINS.includes(emailDomain)) {
             return res.status(400).json({
                 success: false,
-                error: 'Temporary email services are not allowed. Please use your company email.'
-            });
-        }
-
-        // Block public/free email domains
-        if (BLOCKED_PUBLIC_DOMAINS.includes(emailDomain)) {
-            return res.status(400).json({
-                success: false,
-                error: 'Please use your company email address. Public email domains (Gmail, Yahoo, etc.) are not allowed.'
+                error: 'Temporary/disposable email services are not allowed.'
             });
         }
     }

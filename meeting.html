@@ -1756,9 +1756,9 @@
                             <div class="field-error" id="nameError" style="display: none;"></div>
                         </div>
                         <div class="form-group">
-                            <label>Your Business Email *</label>
-                            <input type="email" id="email" placeholder="john@yourcompany.com" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other">
-                            <div class="field-hint">Business email required (no Gmail, Yahoo, etc.)</div>
+                            <label>Your Email *</label>
+                            <input type="email" id="email" placeholder="john@example.com" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other">
+                            <div class="field-hint">We'll send a verification code to this email</div>
                             <div class="field-error" id="emailError" style="display: none;"></div>
                             <button type="button" id="sendOtpBtn" class="btn-verify-email-below" disabled>
                                 <i class="bi bi-envelope-check"></i> Verify Email
@@ -2503,12 +2503,6 @@
 
             const domain = email.split('@')[1];
 
-            // Personal email check
-            if (isPersonalEmail(domain)) {
-                showFieldError(emailInput, emailError, 'Please use your business email. Personal emails like Gmail, Yahoo, etc. are not allowed.');
-                return false;
-            }
-
             // Disposable email check
             if (isDisposableEmail(domain)) {
                 showFieldError(emailInput, emailError, 'Disposable email addresses are not allowed');
@@ -2625,12 +2619,6 @@
 
             // Extract domain
             const domain = email.split('@')[1];
-
-            // Check for personal email domains - only allow business emails
-            if (isPersonalEmail(domain)) {
-                showFieldError(emailInput, emailError, 'Please use your business email address (personal emails like Gmail, Yahoo, etc. are not allowed)');
-                return false;
-            }
 
             // Check for disposable email patterns
             if (isDisposableEmail(domain)) {
