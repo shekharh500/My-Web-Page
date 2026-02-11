@@ -82,6 +82,7 @@ async function sendEmailViaGmailAPI(to, subject, htmlBody) {
     const emailLines = [
         `To: ${to}`,
         `From: "${OWNER_NAME}" <${OWNER_EMAIL}>`,
+        `Reply-To: noreply@aqbee.com`,
         `Subject: ${subject}`,
         'MIME-Version: 1.0',
         'Content-Type: text/html; charset=utf-8',
