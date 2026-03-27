@@ -1563,7 +1563,7 @@
 </head>
 <body>
     <!-- Toast Container -->
-    <div class="toast-container" id="toastContainer"></div>
+    <div class="toast-container" id="toastContainer" role="alert" aria-live="assertive" aria-atomic="true"></div>
 
     <!-- Confirmation Modal -->
     <div class="confirm-overlay" id="confirmOverlay">
@@ -1839,6 +1839,8 @@
         let availableDates = []; // Dates with availability from API
         let availableSlots = []; // Time slots from API
         let selectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone; // User's detected timezone
+        let isSlotCheckInProgress = false; // Debounce flag for slot clicks
+        let isFetchingDates = false; // Flag to disable nav during fetch
 
         // Common timezones grouped by region
         const TIMEZONE_LIST = [
@@ -2182,6 +2184,7 @@
         function setupEventListeners() {
             // Calendar navigation
             document.getElementById('prevMonth').addEventListener('click', () => {
+                if (isFetchingDates) return;
                 const now = new Date();
                 if (currentMonth.getFullYear() === now.getFullYear() && currentMonth.getMonth() === now.getMonth()) {
                     return; // Already on current month, don't go back
@@ -2194,6 +2197,7 @@
             });
 
             document.getElementById('nextMonth').addEventListener('click', () => {
+                if (isFetchingDates) return;
                 currentMonth.setMonth(currentMonth.getMonth() + 1);
                 selectedDate = null;
                 selectedTime = null;
@@ -2723,6 +2727,13 @@
             const year = currentMonth.getFullYear();
             const month = currentMonth.getMonth() + 1; // API expects 1-12
 
+            // Disable nav buttons during fetch
+            isFetchingDates = true;
+            const prevBtn = document.getElementById('prevMonth');
+            const nextBtn = document.getElementById('nextMonth');
+            prevBtn.disabled = true;
+            nextBtn.disabled = true;
+
             // Show loading state
             calendarGrid.innerHTML = '<div style="grid-column: span 7; text-align: center; padding: 40px; color: var(--text-secondary);"><div class="spinner" style="margin: 0 auto 12px; border-color: var(--border); border-top-color: var(--accent);"></div>Loading availability...</div>';
 
@@ -2741,6 +2752,8 @@
                 availableDates = [];
             }
 
+            isFetchingDates = false;
+            nextBtn.disabled = false;
             renderCalendar();
         }
 
@@ -2921,6 +2934,10 @@
             // Add click handlers
             timeSlotsEl.querySelectorAll('.time-slot').forEach(slotEl => {
                 slotEl.addEventListener('click', async () => {
+                    // Debounce: prevent rapid double-clicks
+                    if (isSlotCheckInProgress) return;
+                    isSlotCheckInProgress = true;
+
                     // Visual feedback
                     timeSlotsEl.querySelectorAll('.time-slot').forEach(s => {
                         s.classList.remove('selected');
@@ -2970,11 +2987,15 @@
                             // Show brief notification
                             showToast(checkData.reason || 'Sorry, this time slot was just booked. Please select another time.', 'error');
                         }
+                        isSlotCheckInProgress = false;
                     } catch (error) {
                         console.error('Slot check error:', error);
                         slotEl.classList.remove('checking');
-                        // Still show the form - we'll double-check again when booking
-                        showBookingForm();
+                        slotEl.classList.remove('selected');
+                        selectedTime = null;
+                        rightPanelSubtitle.textContent = 'Could not verify slot — please try again';
+                        showToast('Unable to verify slot availability. Please try again.', 'error');
+                        isSlotCheckInProgress = false;
                     }
                 });
             });
@@ -3329,7 +3350,12 @@
         function startNewBooking() {
             selectedDate = null;
             selectedTime = null;
+            isEmailVerified = false;
+            verifiedEmail = '';
             resetRightPanel();
+            // Hide existing bookings section in calendar
+            const cbsSection = document.getElementById('calendarBookingsSection');
+            if (cbsSection) cbsSection.classList.remove('visible');
             fetchAvailableDates();
         }
     </script>

@@ -1,3 +1,4 @@
 google-meet-scheduler-demo/
 .DS_Store
 .vercel
+node_modules/

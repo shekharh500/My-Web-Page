@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const { google } = require('googleapis');
 const { v4: uuidv4 } = require('uuid');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
@@ -26,20 +27,20 @@ const SCHEDULING_CONFIG = {
     maxDaysInAdvance: 45,      // Maximum 45 days in advance
     minHoursNotice: 0.5,       // Minimum 30 minutes before appointment
     meetingDuration: 30,       // 30 minutes per meeting
-    slotInterval: 15,          // Generate slots every 10 minutes
+    slotInterval: 15,          // Generate slots every 15 minutes
     timezone: 'Asia/Kolkata'   // IST timezone
 };
 
 // Working hours configuration (IST)
 // This will be used as fallback if calendar settings can't be fetched
 const DEFAULT_WORKING_HOURS = {
-    0: { start: '10:00', end: '24:00' },  // Sunday: 2 PM - 11 PM
-    1: { start: '10:00', end: '24:00' },  // Monday: 4:15 PM - 11 PM
-    2: { start: '10:00', end: '24:00' },  // Tuesday
-    3: { start: '10:00', end: '24:00' },  // Wednesday
-    4: { start: '10:00', end: '24:00' },  // Thursday
-    5: { start: '10:00', end: '24:00' },  // Friday
-    6: { start: '10:00', end: '24:00' }   // Saturday
+    0: { start: '10:00', end: '24:00' },  // Sunday: 10 AM - 12 AM
+    1: { start: '10:00', end: '24:00' },  // Monday: 10 AM - 12 AM
+    2: { start: '10:00', end: '24:00' },  // Tuesday: 10 AM - 12 AM
+    3: { start: '10:00', end: '24:00' },  // Wednesday: 10 AM - 12 AM
+    4: { start: '10:00', end: '24:00' },  // Thursday: 10 AM - 12 AM
+    5: { start: '10:00', end: '24:00' },  // Friday: 10 AM - 12 AM
+    6: { start: '10:00', end: '24:00' }   // Saturday: 10 AM - 12 AM
 };
 
 // OTP Storage (in-memory with expiration)
@@ -131,7 +132,7 @@ function verifyOTP(email, otp) {
         return { valid: false, error: 'Too many failed attempts. Please request a new code.' };
     }
 
-    if (stored.otp !== otp) {
+    if (!crypto.timingSafeEqual(Buffer.from(stored.otp), Buffer.from(String(otp).padEnd(6).slice(0, 6)))) {
         return { valid: false, error: 'Invalid OTP. Please try again.' };
     }
 
@@ -744,7 +745,7 @@ app.post('/api/send-otp', async (req, res) => {
         });
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     if (!emailRegex.test(email)) {
         return res.status(400).json({
             success: false,
@@ -928,7 +929,7 @@ app.post('/api/book', async (req, res) => {
         });
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     if (!emailRegex.test(email)) {
         return res.status(400).json({
             success: false,
@@ -1031,9 +1032,13 @@ app.post('/api/book', async (req, res) => {
             });
         }
 
+        // Sanitize inputs for calendar event
+        const safeName = name.replace(/[<>]/g, '').trim().slice(0, 100);
+        const safeDescription = (description || 'General consultation').replace(/[<>]/g, '').trim().slice(0, 500);
+
         // Create the event
-        const eventTitle = `Meeting with ${name}`;
-        const eventDescription = `Consultation Request\n\nClient: ${name}\nEmail: ${email}\n\nTopic: ${description || 'General consultation'}`;
+        const eventTitle = `Meeting with ${safeName}`;
+        const eventDescription = `Consultation Request\n\nClient: ${safeName}\nEmail: ${email}\n\nTopic: ${safeDescription}`;
 
         const event = {
             summary: eventTitle,
