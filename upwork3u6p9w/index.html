@@ -940,102 +940,6 @@
             transform: translateY(-1px);
         }
 
-        /* Book a Meeting Section */
-        .book-meeting-section {
-            background: linear-gradient(135deg, #1a73e8 0%, #4285f4 50%, #7c3aed 100%);
-            border-radius: 16px;
-            padding: 40px;
-            margin: 50px 0;
-            text-align: center;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .book-meeting-section::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-            pointer-events: none;
-        }
-
-        .book-meeting-section h2 {
-            color: #fff;
-            font-weight: 700;
-            font-size: 1.8rem;
-            margin-bottom: 12px;
-            position: relative;
-        }
-
-        .book-meeting-section .meeting-subtitle {
-            color: rgba(255, 255, 255, 0.9);
-            font-size: 1rem;
-            margin-bottom: 30px;
-            position: relative;
-        }
-
-        .book-meeting-section .btn-book-meeting {
-            border: 2px solid #ffffff;
-            color: #ffffff !important;
-            padding: 14px 32px;
-            border-radius: 12px;
-            font-weight: 600;
-            font-size: 1rem;
-            transition: all 0.3s ease;
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            text-decoration: none;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
-            position: relative;
-        }
-
-        .book-meeting-section .btn-book-meeting:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
-            background: #f8fafc;
-            color: #1a73e8 !important;
-        }
-
-        .meeting-icon {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .meeting-features {
-            display: flex;
-            justify-content: center;
-            gap: 30px;
-            margin-top: 24px;
-            flex-wrap: wrap;
-            position: relative;
-        }
-
-        .meeting-feature {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            color: rgba(255, 255, 255, 0.85);
-            font-size: 0.9rem;
-        }
-
-        .meeting-feature i {
-            font-size: 1rem;
-        }
-
-        @media (max-width: 576px) {
-            .book-meeting-section {
-                padding: 30px 20px;
-            }
-            .meeting-features {
-                flex-direction: column;
-                gap: 12px;
-            }
-        }
 
         .btn-outline-dark:hover {
             background: var(--primary-dark);
@@ -1170,8 +1074,7 @@
         .variant-welcome #tech,
         .variant-welcome #experience,
         .variant-welcome #testimonials,
-        .variant-welcome .book-meeting-section,
-        .variant-welcome .cta-section,
+.variant-welcome .cta-section,
         .variant-welcome footer {
             display: none !important;
         }
@@ -2313,33 +2216,7 @@
             </section>
         );
 
-        const BookMeeting = () => (
-            <section className="py-4">
-                <div className="container">
-                    <div className="book-meeting-section">
-                        <h2>
-                            <i className="bi bi-calendar-check me-2"></i>
-                            Book a Meeting
-                        </h2>
-                        <p className="meeting-subtitle">
-                            Schedule a free consultation to discuss your Salesforce project
-                        </p>
-                        <a
-                            href="https://calendly.com/aqbee/himanshu-shekhar"
-                            target="_blank"
-                            className="btn-book-meeting"
-                        >
-                            <span className="meeting-icon">
-                                <i className="bi bi-calendar-check"></i>
-                            </span>
-                            Schedule via Calendly
-                        </a>
-                    </div>
-                </div>
-            </section>
-        );
-
-        const Footer = () => (
+const Footer = () => (
             <footer>
                 <span className="hide-on-upwork">© 2025 Himanshu Shekhar. Salesforce Solution Architect & Developer.</span>
                 <span className="only-on-upwork">© 2025 Himanshu Shekhar. Salesforce Solution Architect & Developer. All project details shared with client permission.</span>
@@ -2375,7 +2252,6 @@
                     <TechStack />
                     <Experience />
                     <Testimonials />
-                    <BookMeeting />
                     <CTA />
                     <Footer />
                 </>
