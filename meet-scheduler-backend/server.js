@@ -814,35 +814,36 @@ app.post('/api/send-otp', async (req, res) => {
 
         // Send OTP email via Gmail API
         const emailHtml = `
-            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 420px; margin: 0 auto; background: #fff;">
-                <div style="padding: 16px; text-align: center; border-bottom: 1px solid #eee;">
-                    <img src="https://himanshu-shekhar.com/aqbee-logo.png" alt="AQBEE Innovations" style="height: 32px; width: auto;">
+            <div style="font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; max-width: 480px; margin: 0 auto; background: #ffffff; border: 1px solid #e8eaed; border-radius: 8px; overflow: hidden;">
+                <!-- Header -->
+                <div style="background: #ffffff; padding: 28px 32px 20px; text-align: center; border-bottom: 1px solid #f0f0f0;">
+                    <img src="https://himanshu-shekhar.com/aqbee-logo.png" alt="AQBEE Innovations" style="height: 36px; width: auto;">
                 </div>
-                <div style="padding: 20px 16px; text-align: center;">
-                    <p style="color: #64748b; font-size: 13px; margin: 0 0 12px;">Your verification code is</p>
-                    <div style="background: #f1f5f9; border-radius: 6px; padding: 12px 20px; display: inline-block;">
-                        <span style="font-size: 28px; font-weight: 700; letter-spacing: 6px; color: #1e293b; font-family: monospace;">${otp}</span>
+
+                <!-- OTP Body -->
+                <div style="padding: 36px 32px 28px; text-align: center;">
+                    <p style="color: #5f6368; font-size: 14px; margin: 0 0 20px; letter-spacing: 0.1px;">Use this code to verify your email address</p>
+                    <div style="background: #f8f9fa; border: 1px solid #e8eaed; border-radius: 8px; padding: 18px 32px; display: inline-block; margin-bottom: 16px;">
+                        <span style="font-size: 32px; font-weight: 700; letter-spacing: 10px; color: #1a1a2e; font-family: 'Courier New', monospace;">${otp}</span>
                     </div>
-                    <p style="color: #94a3b8; font-size: 11px; margin: 12px 0 0;">Expires in ${OTP_EXPIRY_MINUTES} minutes</p>
+                    <p style="color: #9aa0a6; font-size: 12px; margin: 0;">This code expires in <strong>${OTP_EXPIRY_MINUTES} minutes</strong>. Do not share it with anyone.</p>
                 </div>
-                <div style="border-top: 1px solid #eee; margin: 0 16px;"></div>
-                <div style="padding: 16px; text-align: center;">
-                    <p style="color: #1e293b; font-size: 13px; font-weight: 600; margin: 0 0 6px;">Himanshu Shekhar</p>
-                    <p style="color: #64748b; font-size: 11px; margin: 0 0 10px; line-height: 1.4;">
-                        Salesforce Architect & Developer with 7+ years building systems that scale. From complex integrations to AppExchange apps—clean, governor-limit-friendly code.
+
+                <!-- Divider -->
+                <div style="height: 1px; background: #f0f0f0; margin: 0 32px;"></div>
+
+                <!-- Sender Identity -->
+                <div style="padding: 24px 32px 28px; text-align: center;">
+                    <p style="color: #1a1a2e; font-size: 15px; font-weight: 600; margin: 0 0 4px; letter-spacing: 0.2px;">Himanshu Shekhar</p>
+                    <p style="color: #5f6368; font-size: 12px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: 1px;">Salesforce Solution Architect &nbsp;·&nbsp; CTO, AQBEE Innovations</p>
+                    <p style="color: #80868b; font-size: 12px; margin: 0; line-height: 1.6; max-width: 320px; margin: 0 auto;">
+                        Certified Salesforce Architect with 7+ years delivering enterprise solutions across CPQ, integrations, and AppExchange products.
                     </p>
-                    <div>
-                        <a href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" style="color: #14a800; text-decoration: none; font-size: 10px; font-weight: 500; margin: 0 4px;">Upwork</a>
-                        <span style="color: #ddd;">|</span>
-                        <a href="https://github.com/shekharh500" style="color: #333; text-decoration: none; font-size: 10px; font-weight: 500; margin: 0 4px;">GitHub</a>
-                        <span style="color: #ddd;">|</span>
-                        <a href="https://www.linkedin.com/in/shekharh500/" style="color: #0077b5; text-decoration: none; font-size: 10px; font-weight: 500; margin: 0 4px;">LinkedIn</a>
-                        <span style="color: #ddd;">|</span>
-                        <a href="https://appexchange.salesforce.com/appxConsultingListingDetail?listingId=50955f04-54da-4660-9ad1-a681333571da" style="color: #00a1e0; text-decoration: none; font-size: 10px; font-weight: 500; margin: 0 4px;">AppExchange</a>
-                    </div>
                 </div>
-                <div style="background: #f8fafc; padding: 10px 16px; text-align: center;">
-                    <p style="color: #94a3b8; font-size: 10px; margin: 0;">&copy; ${new Date().getFullYear()} AQBEE Innovations Pvt. Ltd.</p>
+
+                <!-- Footer -->
+                <div style="background: #f8f9fa; padding: 14px 32px; text-align: center; border-top: 1px solid #f0f0f0;">
+                    <p style="color: #9aa0a6; font-size: 11px; margin: 0;">&copy; ${new Date().getFullYear()} AQBEE Innovations Pvt. Ltd. &nbsp;·&nbsp; All rights reserved.</p>
                 </div>
             </div>
         `;
