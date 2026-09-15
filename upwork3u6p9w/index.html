@@ -1271,6 +1271,10 @@
         a.cert-card { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: inherit; padding: 18px 12px 16px; }
         .cert-badge { width: 88px; height: 88px; object-fit: contain; margin-bottom: 10px; }
         a.cert-card .cert-name { font-size: 0.82rem; }
+        .cert-group-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 1.1rem; font-weight: 700; color: var(--primary-dark); margin: 8px 0 16px; }
+        .cert-group-count { font-size: 0.75rem; font-weight: 600; background: var(--bg-light); color: var(--gray-600); border-radius: 999px; padding: 2px 10px; }
+        .cert-group-verify { margin-left: auto; font-size: 0.82rem; font-weight: 500; color: var(--gray-600); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+        .cert-group-verify:hover { color: var(--primary-dark); text-decoration: underline; }
         .cert-verify-note { margin-top: 18px; font-size: 0.85rem; color: var(--gray-600); }
         .cert-verify-note a { color: var(--primary-dark); }
         @media (max-width: 575.98px) {
@@ -2043,27 +2047,43 @@
             );
         };
 
-        const Certifications = () => (
-            <section id="certifications" className="py-5">
-                <div className="container">
-                    <p className="section-title">Credentials</p>
-                    <h2 className="section-heading">17x Certified (16 Salesforce + 1 AWS)</h2>
-                    <div className="cert-grid">
-                        {certifications.map((cert, i) => (
-                            <a key={i} className="cert-card" href={cert.verify} target="_blank" rel="noopener noreferrer" title={`Verify ${cert.full}`}>
-                                <img className="cert-badge" src={`/badges/${cert.img}.webp`} alt={`${cert.full} badge`} width="88" height="88" loading="lazy" decoding="async" />
-                                <div className="cert-name">{cert.name}</div>
-                                <div className="cert-date">{cert.date}</div>
-                            </a>
-                        ))}
-                    </div>
-                    <p className="cert-verify-note">
-                        <i className="bi bi-patch-check me-1"></i>
-                        Click any badge to verify it: Salesforce credentials on <a href="https://www.salesforce.com/trailblazer/shekharh500" target="_blank" rel="noopener noreferrer">Trailblazer</a>, AWS on <a href="https://www.credly.com/users/shekharh500" target="_blank" rel="noopener noreferrer">Credly</a>.
-                    </p>
-                </div>
-            </section>
+        const CertGrid = ({ items }) => (
+            <div className="cert-grid">
+                {items.map((cert, i) => (
+                    <a key={i} className="cert-card" href={cert.verify} target="_blank" rel="noopener noreferrer" title={`Verify ${cert.full}`}>
+                        <img className="cert-badge" src={`/badges/${cert.img}.webp`} alt={`${cert.full} badge`} width="88" height="88" loading="lazy" decoding="async" />
+                        <div className="cert-name">{cert.name}</div>
+                        <div className="cert-date">{cert.date}</div>
+                    </a>
+                ))}
+            </div>
         );
+
+        const Certifications = () => {
+            const salesforceCerts = certifications.filter(c => !c.full.startsWith('AWS'));
+            const awsCerts = certifications.filter(c => c.full.startsWith('AWS'));
+
+            return (
+                <section id="certifications" className="py-5">
+                    <div className="container">
+                        <p className="section-title">Credentials</p>
+                        <h2 className="section-heading">17x Certified (16 Salesforce + 1 AWS)</h2>
+
+                        <h3 className="cert-group-title">
+                            Salesforce Certifications <span className="cert-group-count">{salesforceCerts.length}</span>
+                            <a href="https://www.salesforce.com/trailblazer/shekharh500" target="_blank" rel="noopener noreferrer" className="cert-group-verify">Verify on Trailblazer <i className="bi bi-box-arrow-up-right"></i></a>
+                        </h3>
+                        <CertGrid items={salesforceCerts} />
+
+                        <h3 className="cert-group-title mt-5">
+                            AWS Certifications <span className="cert-group-count">{awsCerts.length}</span>
+                            <a href="https://www.credly.com/users/shekharh500" target="_blank" rel="noopener noreferrer" className="cert-group-verify">Verify on Credly <i className="bi bi-box-arrow-up-right"></i></a>
+                        </h3>
+                        <CertGrid items={awsCerts} />
+                    </div>
+                </section>
+            );
+        };
 
         const OpenSourceApps = () => (
             <section id="apps" className="py-5">
