@@ -137,9 +137,33 @@
         .theme-toggle:hover {
             background: var(--border);
         }
+
+        /* Go to Profile */
+        .profile-link {
+            position: fixed;
+            top: 20px;
+            right: 72px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 16px;
+            border-radius: 8px;
+            background: var(--primary-dark);
+            color: var(--bg-main);
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-decoration: none;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+        .profile-link:hover {
+            transform: translateY(-1px);
+            opacity: 0.9;
+        }
     </style>
 </head>
 <body>
+    <a class="profile-link" href="/profile">Go to Profile <span aria-hidden="true">&rarr;</span></a>
+
     <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode">
         <span id="themeIcon">&#9790;</span>
     </button>

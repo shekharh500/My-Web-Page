@@ -917,6 +917,16 @@
             transition: all 0.2s;
         }
 
+        .btn-whatsapp {
+            background: #25D366;
+            color: #ffffff;
+            border: 1px solid #25D366;
+        }
+        .btn-whatsapp:hover {
+            background: #1ebe5b;
+            color: #ffffff;
+        }
+
         .btn-cta:hover {
             transform: translateY(-2px);
             box-shadow: 0 8px 20px rgba(152, 150, 150, 0.15);
@@ -1214,7 +1224,7 @@
             const variant = params.get("view");
 
             // Check path first, then fall back to query param
-            const isMain = path.includes("MyProfile3p6r9o") || variant === "MyProfile3p6r9o";
+            const isMain = path.includes("MyProfile3p6r9o") || /^\/profile\/?$/.test(path) || variant === "MyProfile3p6r9o";
             const isUpwork = path.includes("upwork3u6p9w") || variant === "upwork3u6p9w";
 
             if (isMain) {
@@ -1753,7 +1763,7 @@
                 <div className="container">
                     <div className="row align-items-center">
                         <div className="col-lg-3 text-center text-lg-start mb-4 mb-lg-0">
-                            <img src="/profile.jpg" alt="Himanshu Shekhar" className="profile-img animate-fadeIn"
+                            <img src="/profile.jpg?v=20260915" alt="Himanshu Shekhar" className="profile-img animate-fadeIn"
                                  onError={(e) => { e.target.src = 'https://via.placeholder.com/180x180?text=HS'; }} />
                         </div>
                         <div className="col-lg-9">
@@ -2199,6 +2209,9 @@
                         <p className="mb-4 only-on-upwork">Got a Salesforce challenge? Whether it's a messy org, a tricky integration, or building something from scratch—let's discuss your project.</p>
                         <a href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank" className="btn btn-cta mb-4">
                             <i className="bi bi-chat-dots me-2"></i><span className="hide-on-upwork">Start a Conversation</span><span className="only-on-upwork">Start a Conversation on Upwork</span>
+                        </a>
+                        <a href="https://wa.me/13475680001" target="_blank" rel="noopener noreferrer" className="btn btn-cta btn-whatsapp mb-4 ms-sm-2 hide-on-upwork">
+                            <i className="bi bi-whatsapp me-2"></i>WhatsApp +1 347 568 0001
                         </a>
                         <p className="cta-note mb-4">Also available for emergency fixes. If your production is down, I can usually jump in same-day.</p>
                         <div className="d-flex justify-content-center gap-2">
