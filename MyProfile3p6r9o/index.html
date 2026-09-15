@@ -13,13 +13,18 @@
     <meta property="og:title" content="Salesforce Architect | 17x Certified | Himanshu Shekhar">
     <meta property="og:description" content="17x Certified (16 Salesforce + 1 AWS) Salesforce Architect &amp; Developer. Agentforce, Salesforce CPQ &amp; Billing, integrations and CTI. 7+ years, 100+ projects delivered.">
     <meta property="og:url" content="https://himanshu-shekhar.com/profile/">
-    <meta property="og:image" content="https://himanshu-shekhar.com/profile.jpg">
+    <meta property="og:image" content="https://himanshu-shekhar.com/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="Himanshu Shekhar, Salesforce Architect">
-    <meta name="twitter:card" content="summary">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:creator" content="@shekharh500">
     <meta name="twitter:title" content="Salesforce Architect | 17x Certified | Himanshu Shekhar">
     <meta name="twitter:description" content="17x Certified (16 Salesforce + 1 AWS) Salesforce Architect &amp; Developer. Agentforce, Salesforce CPQ &amp; Billing, integrations and CTI. 7+ years, 100+ projects delivered.">
-    <meta name="twitter:image" content="https://himanshu-shekhar.com/profile.jpg">
+    <meta name="twitter:image" content="https://himanshu-shekhar.com/og-image.jpg">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -1497,6 +1502,26 @@
         .btn-book-meeting i {
             font-size: 0.9rem;
         }
+        /* Accessibility: readable contrast, keyboard focus, reduced motion */
+        :root { --gray-400: #6b7280; --wa-green: #15803d; --meet-green: #047857; }
+        [data-theme="dark"] { --gray-400: #a1a1aa; --wa-green: #25D366; --meet-green: #34d399; }
+        .btn-whatsapp { background: #15803d; border-color: #15803d; color: #ffffff; }
+        .btn-whatsapp:hover { background: #116b33; border-color: #116b33; color: #ffffff; }
+        .btn-whatsapp-nav { border-color: var(--wa-green); color: var(--wa-green) !important; }
+        .btn-whatsapp-nav:hover { background: var(--wa-green); color: var(--bg-main) !important; }
+        .btn-book-meeting { border-color: var(--meet-green); color: var(--meet-green) !important; }
+        .btn-book-meeting:hover { background: var(--meet-green); color: var(--bg-main) !important; }
+        .btn-outline-whatsapp { background: transparent; border: 1px solid var(--wa-green); color: var(--wa-green); }
+        .btn-outline-whatsapp:hover, .btn-outline-whatsapp:focus-visible { background: var(--wa-green); border-color: var(--wa-green); color: var(--bg-main); }
+        .hero-links { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.9rem; }
+        .hero-links a { color: var(--gray-600); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+        .hero-links a:hover { color: var(--primary-dark); text-decoration: underline; }
+        a:focus-visible, button:focus-visible, .btn:focus-visible, [role="button"]:focus-visible {
+            outline: 3px solid #2563eb; outline-offset: 2px; box-shadow: none;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
     </style>
 
     <script>
@@ -1535,9 +1560,9 @@
         </main>
     </noscript>
 
-    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@8.0.5/babel.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
     <script type="text/babel">
@@ -1997,7 +2022,7 @@
                 <nav className="navbar navbar-expand-lg fixed-top">
                     <div className="container">
                         <a className="navbar-brand" href="#">Himanshu Shekhar</a>
-                        <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                        <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                             <span className="navbar-toggler-icon"></span>
                         </button>
                         <div className="collapse navbar-collapse justify-content-end" id="navbarNav">
@@ -2009,7 +2034,7 @@
                                 <li className="nav-item nav-links-full"><a className="nav-link" href="#experience">Experience</a></li>
                                 <li className="nav-item nav-links-full"><a className="nav-link" href="#reviews">Reviews</a></li>
                                 <li className="nav-item ms-2">
-                                    <button className="theme-toggle" onClick={toggleTheme} title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>
+                                    <button className="theme-toggle" onClick={toggleTheme} title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>
                                         <i className={`bi ${theme === 'light' ? 'bi-moon-fill' : 'bi-sun-fill'}`}></i>
                                     </button>
                                 </li>
@@ -2024,12 +2049,12 @@
                                     </a>
                                 </li>
                                 <li className="nav-item ms-2 only-on-upwork-navbar">
-                                    <a className="nav-link btn-book-meeting" href="https://calendly.com/aqbee/himanshu-shekhar" target="_blank">
+                                    <a className="nav-link btn-book-meeting" href="https://calendly.com/aqbee/himanshu-shekhar" target="_blank" rel="noopener noreferrer">
                                         <i className="bi bi-calendar-check"></i>Book Meeting
                                     </a>
                                 </li>
                                 <li className="nav-item ms-2 only-on-upwork-navbar">
-                                    <a className="nav-link btn-hire" href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank">Hire Me</a>
+                                    <a className="nav-link btn-hire" href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank" rel="noopener noreferrer">Hire Me</a>
                                 </li>
                             </ul>
                         </div>
@@ -2063,8 +2088,7 @@
                 <div className="container">
                     <div className="row align-items-center">
                         <div className="col-lg-3 text-center text-lg-start mb-4 mb-lg-0">
-                            <img src="/profile.jpg?v=20260915b" alt="Himanshu Shekhar" className="profile-img"
-                                 onError={(e) => { e.target.src = 'https://via.placeholder.com/180x180?text=HS'; }} />
+                            <img src="/profile.jpg?v=20260915c" alt="Himanshu Shekhar, Salesforce Architect" className="profile-img" width="210" height="250" fetchpriority="high" />
                         </div>
                         <div className="col-lg-9">
                             <div className="availability-badge mb-3 animate-fadeInUp">
@@ -2082,24 +2106,25 @@
                                 From complex integrations to AppExchange apps—clean, governor-limit-friendly code that teams can maintain.
                             </p>
                             <div className="d-flex gap-2 flex-wrap animate-fadeInUp delay-3">
-                                <a href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank" className="btn btn-dark px-3 py-2">
+                                <a href="https://calendly.com/aqbee/himanshu-shekhar" target="_blank" rel="noopener noreferrer" className="btn btn-dark px-3 py-2 hide-on-upwork">
+                                    <i className="bi bi-calendar-check me-1"></i>Book a Call
+                                </a>
+                                <a href="https://wa.me/13475680001" target="_blank" rel="noopener noreferrer" className="btn btn-outline-whatsapp px-3 py-2 hide-on-upwork">
+                                    <i className="bi bi-whatsapp me-1"></i>WhatsApp
+                                </a>
+                                <a href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank" rel="noopener noreferrer" className="btn btn-dark px-3 py-2 only-on-upwork">
                                     <i className="bi bi-arrow-up-right-circle me-1"></i>Hire on Upwork
                                 </a>
-                                <a href="https://calendly.com/aqbee/himanshu-shekhar" target="_blank" className="btn btn-outline-dark px-3 py-2">
+                                <a href="https://calendly.com/aqbee/himanshu-shekhar" target="_blank" rel="noopener noreferrer" className="btn btn-outline-dark px-3 py-2 only-on-upwork">
                                     <i className="bi bi-calendar-check me-1"></i>Book a Meeting
                                 </a>
-                                <a href="https://www.salesforce.com/trailblazer/shekharh500" target="_blank" className="btn btn-outline-dark px-3 py-2">
-                                    <i className="bi bi-patch-check me-1"></i>Verify Credentials
-                                </a>
-                                <a href="https://www.linkedin.com/in/shekharh500" target="_blank" className="btn btn-outline-dark px-3 py-2 hide-on-upwork">
-                                    <i className="bi bi-linkedin me-1"></i>LinkedIn
-                                </a>
-                                <a href="https://appexchange.salesforce.com/appxConsultingListingDetail?listingId=50955f04-54da-4660-9ad1-a681333571da&legacy=true" target="_blank" className="btn btn-outline-dark px-3 py-2">
-                                    <i className="bi bi-box-seam me-1"></i>AppExchange Partner
-                                </a>
-                                <a href="https://github.com/shekharh500" target="_blank" className="btn btn-outline-dark px-3 py-2 hide-on-upwork">
-                                    <i className="bi bi-github me-1"></i>GitHub
-                                </a>
+                            </div>
+                            <div className="hero-links mt-3 animate-fadeInUp delay-3">
+                                <a href="https://www.salesforce.com/trailblazer/shekharh500" target="_blank" rel="noopener noreferrer"><i className="bi bi-patch-check"></i>Verify Credentials</a>
+                                <a href="https://www.linkedin.com/in/shekharh500" target="_blank" rel="noopener noreferrer" className="hide-on-upwork"><i className="bi bi-linkedin"></i>LinkedIn</a>
+                                <a href="https://appexchange.salesforce.com/appxConsultingListingDetail?listingId=50955f04-54da-4660-9ad1-a681333571da&legacy=true" target="_blank" rel="noopener noreferrer"><i className="bi bi-box-seam"></i>AppExchange Partner</a>
+                                <a href="https://github.com/shekharh500" target="_blank" rel="noopener noreferrer" className="hide-on-upwork"><i className="bi bi-github"></i>GitHub</a>
+                                <a href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank" rel="noopener noreferrer" className="hide-on-upwork"><i className="bi bi-briefcase"></i>Upwork</a>
                             </div>
                         </div>
                     </div>
@@ -2224,14 +2249,14 @@
                                     <span className="app-feature">✅ Color Coding</span>
                                     <span className="app-feature">✅ Timezone Aware</span>
                                 </div>
-                                <a href="https://github.com/shekharh500/multi-ics-calendar-sync" target="_blank" className="app-link hide-on-upwork">
+                                <a href="https://github.com/shekharh500/multi-ics-calendar-sync" target="_blank" rel="noopener noreferrer" className="app-link hide-on-upwork">
                                     <i className="bi bi-github"></i> View on GitHub <i className="bi bi-arrow-right"></i>
                                 </a>
                             </div>
                         </div>
                         <div className="col-md-6 col-lg-4">
                             <div className="app-card">
-                                <a href="https://shekharh500.github.io/google-meet-scheduler-demo/" target="_blank" className="app-badge-demo">Live Demo</a>
+                                <a href="https://shekharh500.github.io/google-meet-scheduler-demo/" target="_blank" rel="noopener noreferrer" className="app-badge-demo">Live Demo</a>
                                 <div className="app-icon">
                                     <i className="bi bi-camera-video"></i>
                                 </div>
@@ -2245,8 +2270,8 @@
                                     <span className="app-feature">✅ Real-time Availability</span>
                                     <span className="app-feature">✅ Vercel Deploy</span>
                                 </div>
-                                <a href="https://github.com/shekharh500/google-meet-scheduler" target="_blank" className="app-link hide-on-upwork">
-                                    <i className="bi bi-github"></i> View on GitHub <i className="bi bi-arrow-right"></i>
+                                <a href="https://shekharh500.github.io/google-meet-scheduler-demo/" target="_blank" rel="noopener noreferrer" className="app-link hide-on-upwork">
+                                    <i className="bi bi-box-arrow-up-right"></i> View Live Demo <i className="bi bi-arrow-right"></i>
                                 </a>
                             </div>
                         </div>
@@ -2349,7 +2374,7 @@
                                     </div>
                                     <h5 className="fw-bold mb-1">{exp.title}</h5>
                                     <p className="text-muted small mb-2">{exp.company}</p>
-                                    <p className="mb-3" style={{fontSize: '0.9rem', color: '#525252'}}>{exp.desc}</p>
+                                    <p className="mb-3" style={{fontSize: '0.9rem', color: 'var(--gray-600)'}}>{exp.desc}</p>
                                     <div className="d-flex flex-wrap gap-2">
                                         {exp.skills.map((skill, j) => (
                                             <span key={j} className="timeline-skill">{skill}</span>
@@ -2377,13 +2402,13 @@
 
             return (
                 <div className="modal-overlay" onClick={onClose}>
-                    <div className="modal-content" onClick={e => e.stopPropagation()}>
+                    <div className="modal-content" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
                         <div className="modal-header">
                             <div>
                                 <h3>{cs.title}</h3>
                                 <p>{cs.subtitle}</p>
                             </div>
-                            <button className="modal-close" onClick={onClose}>×</button>
+                            <button className="modal-close" onClick={onClose} aria-label="Close" autoFocus>×</button>
                         </div>
                         <div className="modal-body">
                             <div className="case-study-section">
@@ -2468,6 +2493,9 @@
                                     <div 
                                         className={`testimonial-card ${t.hasCaseStudy ? 'testimonial-clickable' : ''}`}
                                         onClick={() => t.hasCaseStudy && setSelectedTestimonial(t)}
+                                        role={t.hasCaseStudy ? 'button' : undefined}
+                                        tabIndex={t.hasCaseStudy ? 0 : undefined}
+                                        onKeyDown={(e) => { if (t.hasCaseStudy && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setSelectedTestimonial(t); } }}
                                     >
                                         <div className="testimonial-stars">★★★★★</div>
                                         <p className="testimonial-text">"{t.text}"</p>
@@ -2507,27 +2535,30 @@
                         <h2 className="mb-3">Let's Work Together</h2>
                         <p className="mb-4 hide-on-upwork">Got a Salesforce challenge? Whether it's a messy org, a tricky integration, or building something from scratch—I'd love to hear about it.</p>
                         <p className="mb-4 only-on-upwork">Got a Salesforce challenge? Whether it's a messy org, a tricky integration, or building something from scratch—let's discuss your project.</p>
-                        <a href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank" className="btn btn-cta mb-4">
-                            <i className="bi bi-chat-dots me-2"></i><span className="hide-on-upwork">Start a Conversation</span><span className="only-on-upwork">Start a Conversation on Upwork</span>
+                        <a href="https://calendly.com/aqbee/himanshu-shekhar" target="_blank" rel="noopener noreferrer" className="btn btn-cta mb-4 hide-on-upwork">
+                            <i className="bi bi-calendar-check me-2"></i>Book a Call
+                        </a>
+                        <a href="https://www.upwork.com/freelancers/salesforcecertifiedexpert" target="_blank" rel="noopener noreferrer" className="btn btn-cta mb-4 only-on-upwork">
+                            <i className="bi bi-chat-dots me-2"></i>Start a Conversation on Upwork
                         </a>
                         <a href="https://wa.me/13475680001" target="_blank" rel="noopener noreferrer" className="btn btn-cta btn-whatsapp mb-4 ms-sm-2 hide-on-upwork">
                             <i className="bi bi-whatsapp me-2"></i>WhatsApp
                         </a>
                         <p className="cta-note mb-4">Also available for emergency fixes. If your production is down, I can usually jump in same-day.</p>
                         <div className="d-flex justify-content-center gap-2">
-                            <a href="https://www.linkedin.com/in/shekharh500" target="_blank" className="social-link hide-on-upwork">
+                            <a href="https://www.linkedin.com/in/shekharh500" target="_blank" rel="noopener noreferrer" className="social-link hide-on-upwork" aria-label="LinkedIn">
                                 <i className="bi bi-linkedin"></i>
                             </a>
-                            <a href="https://github.com/shekharh500" target="_blank" className="social-link hide-on-upwork">
+                            <a href="https://github.com/shekharh500" target="_blank" rel="noopener noreferrer" className="social-link hide-on-upwork" aria-label="GitHub">
                                 <i className="bi bi-github"></i>
                             </a>
-                            <a href="https://www.salesforce.com/trailblazer/shekharh500" target="_blank" className="social-link" title="Verify Salesforce Credentials">
+                            <a href="https://www.salesforce.com/trailblazer/shekharh500" target="_blank" rel="noopener noreferrer" className="social-link" title="Verify Salesforce Credentials" aria-label="Verify Salesforce Credentials">
                                 <i className="bi bi-patch-check"></i>
                             </a>
-                            <a href="https://appexchange.salesforce.com/appxConsultingListingDetail?listingId=50955f04-54da-4660-9ad1-a681333571da&legacy=true" target="_blank" className="social-link" title="AppExchange Partner Listing">
+                            <a href="https://appexchange.salesforce.com/appxConsultingListingDetail?listingId=50955f04-54da-4660-9ad1-a681333571da&legacy=true" target="_blank" rel="noopener noreferrer" className="social-link" title="AppExchange Partner Listing" aria-label="AppExchange Partner Listing">
                                 <i className="bi bi-box-seam"></i>
                             </a>
-                            <a href="https://github.com/shekharh500/multi-ics-calendar-sync" target="_blank" className="social-link hide-on-upwork" title="Multi-ICS Calendar Sync - Sync multiple ICS feeds to Google Calendar">
+                            <a href="https://github.com/shekharh500/multi-ics-calendar-sync" target="_blank" rel="noopener noreferrer" className="social-link hide-on-upwork" title="Multi-ICS Calendar Sync - Sync multiple ICS feeds to Google Calendar" aria-label="Multi-ICS Calendar Sync on GitHub">
                                 <i className="bi bi-calendar2-check"></i>
                             </a>
                         </div>
@@ -2538,8 +2569,8 @@
 
 const Footer = () => (
             <footer>
-                <span className="hide-on-upwork">© 2025 Himanshu Shekhar. Salesforce Solution Architect & Developer.</span>
-                <span className="only-on-upwork">© 2025 Himanshu Shekhar. Salesforce Solution Architect & Developer. All project details shared with client permission.</span>
+                <span className="hide-on-upwork">© {new Date().getFullYear()} Himanshu Shekhar. Salesforce Solution Architect & Developer.</span>
+                <span className="only-on-upwork">© {new Date().getFullYear()} Himanshu Shekhar. Salesforce Solution Architect & Developer. All project details shared with client permission.</span>
             </footer>
         );
 
