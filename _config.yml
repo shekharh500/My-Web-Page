@@ -1,0 +1,9 @@
+# GitHub Pages (Jekyll) settings. Build tooling and page sources stay private;
+# only the generated pages are published.
+exclude:
+  - src
+  - scripts
+  - node_modules
+  - package.json
+  - package-lock.json
+  - BUILD.md

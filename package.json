@@ -1,0 +1,14 @@
+{
+  "name": "himanshu-shekhar-site",
+  "private": true,
+  "description": "Pre-renders the React profile pages in src/ into static HTML for GitHub Pages",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}
