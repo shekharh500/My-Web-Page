@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /meet-scheduler-backend/
+
+Sitemap: https://himanshu-shekhar.com/sitemap.xml
