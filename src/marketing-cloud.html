@@ -1817,183 +1817,6 @@
             }
         ];
 
-        const caseStudies = [
-            {
-                industry: "E-Commerce",
-                title: "Abandoned Cart Recovery",
-                challenge: "Client was losing 70% of carts with no follow-up system in place.",
-                solution: "Implemented 3-step Journey Builder flow with personalized product recommendations and dynamic discount codes.",
-                metrics: [
-                    { value: "24%", label: "Recovery Rate" },
-                    { value: "$2.1M", label: "Revenue Recovered" },
-                    { value: "45%", label: "Open Rate" }
-                ],
-                details: {
-                    businessProcess: "An e-commerce retailer with 500K+ monthly visitors had no automated cart recovery system. Customers who abandoned carts never received follow-up, resulting in significant revenue loss.",
-                    painPoints: [
-                        "70% cart abandonment rate with zero recovery",
-                        "No personalization in existing email campaigns",
-                        "Manual segmentation taking 2+ days",
-                        "No visibility into customer behavior post-abandonment",
-                        "Generic discount codes causing margin erosion"
-                    ],
-                    request: "Build an automated cart recovery system with personalized product recommendations, smart timing, and progressive discounting based on cart value.",
-                    solution: "Designed a 3-step Journey Builder flow: (1) 1-hour reminder with cart contents, (2) 24-hour follow-up with social proof, (3) 72-hour final offer with personalized discount. Implemented AMPscript for dynamic product blocks and Einstein STO for optimal send times.",
-                    outcomes: [
-                        { icon: "bi-cart-check", text: "24% cart recovery rate" },
-                        { icon: "bi-currency-dollar", text: "$2.1M recovered annually" },
-                        { icon: "bi-envelope-open", text: "45% email open rate" },
-                        { icon: "bi-graph-up", text: "ROI: 4,200%" }
-                    ]
-                }
-            },
-            {
-                industry: "Financial Services",
-                title: "Lead Nurture Campaign",
-                challenge: "Complex product suite with long sales cycles needed personalized nurturing.",
-                solution: "Built multi-branch journey with behavior-based triggers and Sales Cloud integration for hot lead alerts.",
-                metrics: [
-                    { value: "156%", label: "Lead Conversion ↑" },
-                    { value: "40%", label: "Cycle Time ↓" },
-                    { value: "89%", label: "Engagement Rate" }
-                ],
-                details: {
-                    businessProcess: "A financial services firm with 5 product lines was sending generic monthly newsletters to all prospects regardless of interest or stage in the buying journey.",
-                    painPoints: [
-                        "One-size-fits-all email campaigns",
-                        "No tracking of prospect engagement",
-                        "Sales team had no visibility into warm leads",
-                        "6+ month average sales cycle",
-                        "Low conversion from lead to customer"
-                    ],
-                    request: "Create personalized nurture journeys based on product interest and engagement level, with automatic sales alerts for high-intent prospects.",
-                    solution: "Built a multi-branch Journey Builder campaign with entry based on form submissions and web tracking. Implemented engagement scoring with Einstein, automatic MQL alerts to Sales Cloud, and content tailored to each product line and buying stage.",
-                    outcomes: [
-                        { icon: "bi-people", text: "156% increase in conversions" },
-                        { icon: "bi-clock", text: "Sales cycle reduced 40%" },
-                        { icon: "bi-bell", text: "Real-time sales alerts" },
-                        { icon: "bi-graph-up-arrow", text: "89% engagement rate" }
-                    ]
-                }
-            },
-            {
-                industry: "Healthcare",
-                title: "Patient Engagement Platform",
-                challenge: "Low appointment attendance and poor medication adherence needed automated reminders.",
-                solution: "HIPAA-compliant multi-channel journeys with SMS, email, and app notifications for patient touchpoints.",
-                metrics: [
-                    { value: "32%", label: "No-show ↓" },
-                    { value: "78%", label: "Adherence Rate" },
-                    { value: "4.8", label: "Patient Rating" }
-                ],
-                details: {
-                    businessProcess: "A healthcare network was struggling with missed appointments and patients not following medication schedules, leading to poor health outcomes and revenue loss.",
-                    painPoints: [
-                        "25% appointment no-show rate",
-                        "Manual reminder calls consuming staff time",
-                        "No medication adherence tracking",
-                        "HIPAA compliance concerns with communications",
-                        "Fragmented patient communication history"
-                    ],
-                    request: "Implement a HIPAA-compliant patient engagement system with automated appointment reminders, medication prompts, and wellness content delivery.",
-                    solution: "Deployed Marketing Cloud with HIPAA shield, created multi-channel journeys for appointment lifecycle (confirmation, reminder, follow-up), medication adherence prompts via preferred channel, and personalized wellness content based on patient conditions.",
-                    outcomes: [
-                        { icon: "bi-calendar-check", text: "No-shows reduced 32%" },
-                        { icon: "bi-capsule", text: "78% medication adherence" },
-                        { icon: "bi-shield-check", text: "Full HIPAA compliance" },
-                        { icon: "bi-star", text: "4.8 patient satisfaction" }
-                    ]
-                }
-            },
-            {
-                industry: "Retail",
-                title: "Loyalty Program Automation",
-                challenge: "Manual loyalty communications and no personalization for 2M+ members.",
-                solution: "Automated tier-based journeys with birthday rewards, points expiry alerts, and personalized offers.",
-                metrics: [
-                    { value: "67%", label: "Redemption ↑" },
-                    { value: "28%", label: "Revenue ↑" },
-                    { value: "2.3M", label: "Active Members" }
-                ],
-                details: {
-                    businessProcess: "A retail chain with 2M+ loyalty members was sending monthly batch emails with generic offers, resulting in low engagement and points expiration without redemption.",
-                    painPoints: [
-                        "Generic communications for all loyalty tiers",
-                        "Members unaware of points balance/expiry",
-                        "Low birthday offer redemption (12%)",
-                        "No re-engagement for lapsed members",
-                        "Manual segmentation taking a full week"
-                    ],
-                    request: "Automate the entire loyalty communication lifecycle with personalized offers based on tier, purchase history, and predicted preferences.",
-                    solution: "Implemented automated journeys for: welcome series by tier, points milestone celebrations, expiry warnings with personalized redemption suggestions, birthday rewards, and win-back campaigns. Used Einstein recommendations for personalized product offers.",
-                    outcomes: [
-                        { icon: "bi-gift", text: "67% redemption increase" },
-                        { icon: "bi-graph-up", text: "28% revenue lift" },
-                        { icon: "bi-people", text: "2.3M active members" },
-                        { icon: "bi-heart", text: "92% member satisfaction" }
-                    ]
-                }
-            },
-            {
-                industry: "B2B SaaS",
-                title: "Onboarding & Adoption",
-                challenge: "High churn due to poor onboarding and low feature adoption in first 90 days.",
-                solution: "Behavior-triggered education journeys with in-app messaging and usage milestone celebrations.",
-                metrics: [
-                    { value: "45%", label: "Churn ↓" },
-                    { value: "3.2x", label: "Feature Adoption" },
-                    { value: "NPS 72", label: "Score" }
-                ],
-                details: {
-                    businessProcess: "A B2B SaaS company was experiencing 40% churn in the first year, with analysis showing most churned customers never adopted key features.",
-                    painPoints: [
-                        "Generic welcome email only touchpoint",
-                        "No visibility into feature adoption",
-                        "Support overwhelmed with basic questions",
-                        "Customers churning before seeing value",
-                        "No proactive engagement for at-risk accounts"
-                    ],
-                    request: "Build an onboarding system that guides users to value realization, celebrates milestones, and identifies at-risk accounts before they churn.",
-                    solution: "Created behavior-triggered Journey Builder campaigns: Day 1-7 setup guides, feature discovery based on usage gaps, milestone celebrations (first report, 100th record, etc.), health score monitoring with CSM alerts for at-risk accounts, and educational content drips.",
-                    outcomes: [
-                        { icon: "bi-arrow-down-circle", text: "45% churn reduction" },
-                        { icon: "bi-rocket", text: "3.2x feature adoption" },
-                        { icon: "bi-emoji-smile", text: "NPS increased to 72" },
-                        { icon: "bi-headset", text: "40% fewer support tickets" }
-                    ]
-                }
-            },
-            {
-                industry: "Non-Profit",
-                title: "Donor Engagement System",
-                challenge: "Low recurring donations and donor fatigue from generic appeals.",
-                solution: "Personalized stewardship journeys with impact stories, giving anniversaries, and smart ask amounts.",
-                metrics: [
-                    { value: "89%", label: "Retention Rate" },
-                    { value: "52%", label: "Recurring ↑" },
-                    { value: "$1.8M", label: "Annual Giving ↑" }
-                ],
-                details: {
-                    businessProcess: "A non-profit organization was sending quarterly donation appeals to all supporters regardless of giving history, causing donor fatigue and declining response rates.",
-                    painPoints: [
-                        "Same appeal to $10 and $10,000 donors",
-                        "No thank-you automation post-donation",
-                        "Donors unaware of their impact",
-                        "Recurring donor conversion at just 8%",
-                        "Major donor cultivation entirely manual"
-                    ],
-                    request: "Create a donor engagement system that treats supporters as partners, shows impact, and intelligently cultivates giving based on capacity and history.",
-                    solution: "Built segmented journeys: immediate thank-you with impact preview, 30-day impact report with stories, giving anniversary celebrations, smart ask amounts based on RFM analysis, and major donor cultivation tracks with event invitations and personal touches.",
-                    outcomes: [
-                        { icon: "bi-heart-fill", text: "89% donor retention" },
-                        { icon: "bi-arrow-repeat", text: "52% more recurring donors" },
-                        { icon: "bi-cash-stack", text: "$1.8M annual increase" },
-                        { icon: "bi-people", text: "Major donor pipeline 3x" }
-                    ]
-                }
-            }
-        ];
-
         const testimonials = [
             { job: "Salesforce Architect/Admin: Workflow, Clio & CallRail Integration", date: "Jan 2026", text: "Himanshu has been a strong contributor to our Salesforce work during a complex ramp‑up phase. He is technically capable, communicates clearly, and is very effective at walking stakeholders through his solutions in a way that’s easy to understand. He is receptive to feedback, aligns well with established architectural standards, and adapts quickly when guidance is provided. His demos and explanations have been especially helpful in supporting user acceptance testing and cross‑team alignment. Overall, Himanshu brings professionalism, collaboration, and solid Salesforce development skills to the table. I would happily work with him again and recommend him for projects that require both technical execution and thoughtful communication." },
             { job: "bpmPro to Stripe Integration", date: "Feb 2025", text: "Himanshu was an absolute pleasure to work with on our Salesforce integrations with Stripe and QuickBooks. His deep expertise in the Salesforce platform, combined with his prior experience integrating these systems, made the entire process seamless. He was punctual, courteous, and always willing to go the extra mile to ensure a successful implementation. Not only did he meet all project requirements, but he also delivered ahead of schedule. I highly recommend Himanshu for any Salesforce integration work and look forward to collaborating with him again in the future." },
@@ -2025,7 +1848,6 @@
                             <ul className="navbar-nav align-items-center">
                                 <li className="nav-item"><a className="nav-link" href="#studios">Studios</a></li>
                                 <li className="nav-item"><a className="nav-link" href="#journeys">Journeys</a></li>
-                                <li className="nav-item"><a className="nav-link" href="#case-studies">Case Studies</a></li>
                                 <li className="nav-item"><a className="nav-link" href="#tech">Tech Stack</a></li>
                                 <li className="nav-item"><a className="nav-link" href="#reviews">Reviews</a></li>
                                 <li className="nav-item ms-2">
@@ -2235,254 +2057,6 @@
             </section>
         );
 
-        const CaseStudyModal = ({ caseStudy, onClose }) => {
-            const cs = caseStudy.details;
-
-            React.useEffect(() => {
-                const handleEscape = (e) => {
-                    if (e.key === 'Escape') onClose();
-                };
-                document.addEventListener('keydown', handleEscape);
-                return () => document.removeEventListener('keydown', handleEscape);
-            }, [onClose]);
-
-            return (
-                <div className="modal-overlay" onClick={onClose}>
-                    <div className="modal-content" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
-                        <div className="modal-header">
-                            <div>
-                                <h3>{caseStudy.title}</h3>
-                                <p>{caseStudy.industry} Industry</p>
-                            </div>
-                            <button className="modal-close" onClick={onClose} aria-label="Close" autoFocus>×</button>
-                        </div>
-                        <div className="modal-body">
-                            <div className="case-study-section">
-                                <div className="case-study-label">
-                                    <i className="bi bi-diagram-3"></i>
-                                    Business Context
-                                </div>
-                                <div className="case-study-content">
-                                    {cs.businessProcess}
-                                </div>
-                            </div>
-
-                            <div className="case-study-section">
-                                <div className="case-study-label">
-                                    <i className="bi bi-exclamation-triangle"></i>
-                                    Pain Points
-                                </div>
-                                <div className="case-study-content">
-                                    <ul>
-                                        {cs.painPoints.map((point, i) => (
-                                            <li key={i}>{point}</li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            </div>
-
-                            <div className="case-study-section">
-                                <div className="case-study-label">
-                                    <i className="bi bi-chat-square-text"></i>
-                                    The Request
-                                </div>
-                                <div className="case-study-content">
-                                    {cs.request}
-                                </div>
-                            </div>
-
-                            <div className="case-study-section">
-                                <div className="case-study-label">
-                                    <i className="bi bi-lightbulb"></i>
-                                    Marketing Cloud Solution
-                                </div>
-                                <div className="case-study-content">
-                                    <div className="solution-highlight">
-                                        {cs.solution}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="case-study-section">
-                                <div className="case-study-label">
-                                    <i className="bi bi-trophy"></i>
-                                    Results
-                                </div>
-                                <div className="case-study-content">
-                                    <div style={{marginTop: '8px'}}>
-                                        {cs.outcomes.map((outcome, i) => (
-                                            <span key={i} className="outcome-badge">
-                                                <i className={outcome.icon}></i>
-                                                {outcome.text}
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            );
-        };
-
-        const CaseStudies = () => {
-            const [selectedStudy, setSelectedStudy] = useState(null);
-
-            return (
-                <section id="case-studies" className="py-5 bg-light">
-                    <div className="container">
-                        <p className="section-title">Proven Results</p>
-                        <h2 className="section-heading">Marketing Cloud Case Studies</h2>
-                        <div className="row g-4">
-                            {caseStudies.map((study, i) => (
-                                <div key={i} className="col-md-6 col-lg-4">
-                                    <div className="case-study-card" style={{cursor: 'pointer'}} onClick={() => setSelectedStudy(study)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedStudy(study); } }}>
-                                        <div className="case-study-header">
-                                            <span className="case-study-industry">{study.industry}</span>
-                                            <h3 className="mb-0 h5" style={{fontWeight: 700}}>{study.title}</h3>
-                                        </div>
-                                        <div className="case-study-body">
-                                            <p style={{fontSize: '0.85rem', color: 'var(--gray-600)', marginBottom: '16px'}}>
-                                                <strong>Challenge:</strong> {study.challenge}
-                                            </p>
-                                            <div className="row g-2">
-                                                {study.metrics.map((m, j) => (
-                                                    <div key={j} className="col-4">
-                                                        <div className="case-study-metric">
-                                                            <div className="case-study-metric-value">{m.value}</div>
-                                                            <div className="case-study-metric-label">{m.label}</div>
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                            <div className="click-indicator">
-                                                <i className="bi bi-hand-index-thumb"></i>
-                                                Click for full case study
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {selectedStudy && (
-                        <CaseStudyModal caseStudy={selectedStudy} onClose={() => setSelectedStudy(null)} />
-                    )}
-                </section>
-            );
-        };
-
-        // New Visual Components
-        const MetricsChart = () => {
-            const [animate, setAnimate] = useState(false);
-            const chartRef = React.useRef(null);
-
-            useEffect(() => {
-                const observer = new IntersectionObserver(
-                    ([entry]) => {
-                        if (entry.isIntersecting) {
-                            setAnimate(true);
-                        }
-                    },
-                    { threshold: 0.3 }
-                );
-                if (chartRef.current) observer.observe(chartRef.current);
-                return () => observer.disconnect();
-            }, []);
-
-            const metrics = [
-                { label: "Email Open Rate", before: "12%", after: "45%", width: 90 },
-                { label: "Click-through Rate", before: "2%", after: "18%", width: 72 },
-                { label: "Cart Recovery", before: "0%", after: "24%", width: 48 },
-                { label: "Revenue from Email", before: "$50K", after: "$2.1M", width: 95 }
-            ];
-
-            return (
-                <div className="metric-chart" ref={chartRef}>
-                    <div className="metric-chart-title">
-                        <i className="bi bi-graph-up-arrow me-2" style={{color: 'var(--mc-blue)'}}></i>
-                        Performance Improvements
-                    </div>
-                    {metrics.map((m, i) => (
-                        <div key={i} className="bar-container">
-                            <div className="bar-label">
-                                <span className="bar-label-text">{m.label}</span>
-                                <span className="bar-label-value">{m.before} → {m.after}</span>
-                            </div>
-                            <div className="bar-track">
-                                <div
-                                    className={`bar-fill ${animate ? 'animate' : ''}`}
-                                    style={{'--target-width': `${m.width}%`}}
-                                ></div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            );
-        };
-
-        const BeforeAfterComparison = () => (
-            <div className="comparison-card">
-                <div className="comparison-header">
-                    <i className="bi bi-arrow-left-right me-2"></i>
-                    Abandoned Cart Journey Transformation
-                </div>
-                <div className="comparison-body">
-                    <div className="comparison-before">
-                        <div className="comparison-label">
-                            <i className="bi bi-x-circle me-1"></i> Before
-                        </div>
-                        <div className="comparison-item">
-                            <i className="bi bi-x"></i>
-                            <span>No cart recovery emails</span>
-                        </div>
-                        <div className="comparison-item">
-                            <i className="bi bi-x"></i>
-                            <span>70% abandonment rate</span>
-                        </div>
-                        <div className="comparison-item">
-                            <i className="bi bi-x"></i>
-                            <span>Generic discount codes</span>
-                        </div>
-                        <div className="comparison-item">
-                            <i className="bi bi-x"></i>
-                            <span>No behavior tracking</span>
-                        </div>
-                        <div className="comparison-item">
-                            <i className="bi bi-x"></i>
-                            <span>$0 recovered revenue</span>
-                        </div>
-                    </div>
-                    <div className="comparison-after">
-                        <div className="comparison-label">
-                            <i className="bi bi-check-circle me-1"></i> After
-                        </div>
-                        <div className="comparison-item">
-                            <i className="bi bi-check"></i>
-                            <span>3-step automated journey</span>
-                        </div>
-                        <div className="comparison-item">
-                            <i className="bi bi-check"></i>
-                            <span>24% cart recovery rate</span>
-                        </div>
-                        <div className="comparison-item">
-                            <i className="bi bi-check"></i>
-                            <span>Dynamic personalized offers</span>
-                        </div>
-                        <div className="comparison-item">
-                            <i className="bi bi-check"></i>
-                            <span>Einstein STO optimization</span>
-                        </div>
-                        <div className="comparison-item">
-                            <i className="bi bi-check"></i>
-                            <span>$2.1M annual recovery</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-
         const UseCaseScenarios = () => {
             const scenarios = [
                 {
@@ -2493,8 +2067,7 @@
                         { title: "1 Hour: Gentle Reminder", desc: "Dynamic email showing exact cart contents with product images and prices" },
                         { title: "24 Hours: Social Proof", desc: "Customer reviews + 'Items selling fast' urgency trigger" },
                         { title: "72 Hours: Final Offer", desc: "Personalized discount based on cart value and customer lifetime value" }
-                    ],
-                    result: "24% recovery rate, $2.1M annual revenue"
+                    ]
                 },
                 {
                     icon: "bi-funnel",
@@ -2504,8 +2077,7 @@
                         { title: "Entry: Form Submission", desc: "Prospect downloads whitepaper or requests demo" },
                         { title: "Day 3: Educational Content", desc: "Relevant content based on product interest + engagement scoring" },
                         { title: "Hot Lead Alert", desc: "Auto-notify sales when engagement score exceeds threshold" }
-                    ],
-                    result: "156% increase in qualified leads"
+                    ]
                 },
                 {
                     icon: "bi-heart-pulse",
@@ -2515,16 +2087,15 @@
                         { title: "Booking Confirmation", desc: "Immediate email + SMS with appointment details and prep instructions" },
                         { title: "48 Hour Reminder", desc: "Multi-channel reminder with easy reschedule option" },
                         { title: "Post-Visit Follow-up", desc: "Care instructions, satisfaction survey, next appointment booking" }
-                    ],
-                    result: "32% reduction in no-shows"
+                    ]
                 }
             ];
 
             return (
                 <section className="py-5">
                     <div className="container">
-                        <p className="section-title">Real-World Scenarios</p>
-                        <h2 className="section-heading">Journey Use Cases in Action</h2>
+                        <p className="section-title">Journey Blueprints</p>
+                        <h2 className="section-heading">Example Journeys I Build</h2>
                         <div className="row g-4">
                             {scenarios.map((s, i) => (
                                 <div key={i} className="col-lg-4">
@@ -2546,10 +2117,6 @@
                                                     </div>
                                                 </div>
                                             ))}
-                                            <div className="scenario-result">
-                                                <i className="bi bi-check-circle-fill"></i>
-                                                <span>{s.result}</span>
-                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -2615,43 +2182,26 @@
                                 </div>
                                 <div className="col-6">
                                     <div className="animated-stat">
-                                        <div className="animated-stat-icon"><i className="bi bi-envelope-open"></i></div>
-                                        <div className="animated-stat-value">45%</div>
-                                        <div className="animated-stat-label">Open Rate</div>
+                                        <div className="animated-stat-icon"><i className="bi bi-code-slash"></i></div>
+                                        <div className="animated-stat-value">AMPscript</div>
+                                        <div className="animated-stat-label">Dynamic Content</div>
                                     </div>
                                 </div>
                                 <div className="col-6">
                                     <div className="animated-stat">
-                                        <div className="animated-stat-icon"><i className="bi bi-cursor"></i></div>
-                                        <div className="animated-stat-value">18%</div>
-                                        <div className="animated-stat-label">Click Rate</div>
+                                        <div className="animated-stat-icon"><i className="bi bi-clock"></i></div>
+                                        <div className="animated-stat-value">STO</div>
+                                        <div className="animated-stat-label">Einstein Send Time</div>
                                     </div>
                                 </div>
                                 <div className="col-6">
                                     <div className="animated-stat">
-                                        <div className="animated-stat-icon"><i className="bi bi-currency-dollar"></i></div>
-                                        <div className="animated-stat-value">$42</div>
-                                        <div className="animated-stat-label">Per Email ROI</div>
+                                        <div className="animated-stat-icon"><i className="bi bi-shuffle"></i></div>
+                                        <div className="animated-stat-value">A/B</div>
+                                        <div className="animated-stat-label">Content Testing</div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        );
-
-        const ResultsShowcase = () => (
-            <section className="py-5">
-                <div className="container">
-                    <p className="section-title">Measurable Impact</p>
-                    <h2 className="section-heading">Results That Speak for Themselves</h2>
-                    <div className="row g-4">
-                        <div className="col-lg-6">
-                            <MetricsChart />
-                        </div>
-                        <div className="col-lg-6">
-                            <BeforeAfterComparison />
                         </div>
                     </div>
                 </div>
@@ -2866,9 +2416,7 @@
                 <Studios />
                 <JourneySection />
                 <UseCaseScenarios />
-                <ResultsShowcase />
                 <EmailPreviewSection />
-                <CaseStudies />
                 <IntegrationSection />
                 <ProcessSection />
                 <TechStack />
