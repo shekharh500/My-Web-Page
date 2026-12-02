@@ -3,3 +3,6 @@ google-meet-scheduler-demo/
 .vercel
 node_modules/
 .sfdx/
+.env
+.env.*
+meet-scheduler-backend/
